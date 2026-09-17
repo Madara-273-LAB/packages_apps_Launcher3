@@ -1437,8 +1437,10 @@ public class Launcher extends StatefulActivity<LauncherState>
                         true, dragObject)) {
                     return;
                 }
-                if (mWorkspace.addToExistingFolderIfNecessary(view, layout, cellXY, 0, dragObject,
-                        true)) {
+
+                View dropOverView = layout.getChildAt(cellXY[0], cellXY[1]);
+                if (dropOverView instanceof FolderIcon folderIcon
+                        && mWorkspace.addToKnownFolderIfNecessary(folderIcon, dragObject, true)) {
                     return;
                 }
             } else {
@@ -2490,16 +2492,24 @@ public class Launcher extends StatefulActivity<LauncherState>
                 op -> mapOverCellLayouts(containerArray, op);
 
         // Order: Preferred item by itself or in folder, then by matching package/user
-        View matchingView = visibleContainer.getFirstMatch(
+        View target = visibleContainer.getFirstMatch(
                 preferredItem, forFolderMatch(preferredItem),
                 packageAndUserAndApp, forFolderMatch(packageAndUserAndApp));
-        if (matchingView instanceof FolderIcon folderIcon) {
-            folderIcon.clearPreviewItemForAnimation();
-            if (!folderIcon.setPreviewItemForAnimation(preferredItem)) {
-                folderIcon.setPreviewItemForAnimation(packageAndUserAndApp);
-            }
+
+        if (!(target instanceof FolderIcon folderIcon)) {
+            return target;
         }
-        return matchingView;
+
+        View previewItem =
+                folderIcon.getPreviewItemLaunchSourceForAppClose(
+                        preferredItem);
+        if (previewItem == null) {
+            previewItem =
+                    folderIcon.getPreviewItemLaunchSourceForAppClose(
+                            packageAndUserAndApp);
+        }
+
+        return previewItem != null ? previewItem : target;
     }
 
     private ValueAnimator createNewAppBounceAnimation(View v, int i) {
