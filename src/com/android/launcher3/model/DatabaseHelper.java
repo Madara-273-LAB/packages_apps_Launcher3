@@ -39,7 +39,6 @@ import androidx.annotation.NonNull;
 import com.android.launcher3.AutoInstallsLayout;
 import com.android.launcher3.AutoInstallsLayout.LayoutParserCallback;
 import com.android.launcher3.BuildConfig;
-import com.android.launcher3.Flags;
 import com.android.launcher3.LauncherSettings;
 import com.android.launcher3.LauncherSettings.Favorites;
 import com.android.launcher3.Utilities;
@@ -277,8 +276,10 @@ public class DatabaseHelper extends SQLiteOpenHelper implements
             }
             // Fall through
             case 34: {
-                addIntegerColumn(db, Favorites.FOLDER_STYLE, 0);
-                addTextColumn(db, Favorites.COVER_TEXT);
+                if (newVersion <= 34) return;
+                if (!addIntegerColumn(db, Favorites.ICON_SIZE_DP, 0)) {
+                    break;
+                }
             }
             case 35: {
                 // DB Upgraded successfully
