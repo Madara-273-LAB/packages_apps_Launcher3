@@ -30,7 +30,7 @@ import android.animation.AnimatorListenerAdapter;
 import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.content.Context;
-import android.content.Intent;
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Outline;
@@ -150,6 +150,19 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
     private final List<ItemInfo> mCurrentPreviewItems = new ArrayList<>();
 
     boolean mAnimating = false;
+
+    private static final Paint sThumbnailPaint =
+            new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    private final Path mThumbnailClipPath = new Path();
+    private final RectF mThumbnailBounds = new RectF();
+    @Nullable private Bitmap mCustomThumbnail;
+    private boolean mShowThumbnailWhileHidden = false;
+
+    private static final int THUMBNAIL_FADE_DURATION_MS = 300;
+    private boolean mThumbnailFading = false;
+    @Nullable private Bitmap mFadeFromThumbnail;
+    private float mThumbnailFadeProgress = 1f;
+    @Nullable private ValueAnimator mThumbnailFadeAnimator;
 
     private final Alarm mOpenAlarm = new Alarm(Looper.getMainLooper());
 
@@ -371,6 +384,7 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
         icon.mPreviewVerifier = createFolderGridOrganizer(activity.getDeviceProfile());
         icon.mPreviewVerifier.setFolderInfo(folderInfo);
         icon.updatePreviewItems(false);
+        icon.onCustomThumbnailChanged();
 
         return icon;
     }
@@ -1068,6 +1082,9 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
             }
         }
         mBackgroundIsVisible = visible;
+        if (visible) {
+            mShowThumbnailWhileHidden = false;
+        }
         invalidate();
     }
 
@@ -1111,7 +1128,9 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
     protected void dispatchDraw(Canvas canvas) {
         super.dispatchDraw(canvas);
 
-        if (!mBackgroundIsVisible) return;
+        boolean thumbnailOnly = !mBackgroundIsVisible && mShowThumbnailWhileHidden
+                && mCustomThumbnail != null;
+        if (!mBackgroundIsVisible && !thumbnailOnly) return;
 
         mPreviewItemManager.recomputePreviewDrawingParams();
 
@@ -1119,8 +1138,12 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
             mBackground.drawBackground(canvas);
         }
 
-        if (getFolderStyle() == LauncherSettings.Favorites.FOLDER_STYLE_COVER) {
-            drawCoverText(canvas);
+        if (mThumbnailFading && !thumbnailOnly) {
+            drawIconContent(canvas, mFadeFromThumbnail, 255);
+            drawIconContent(canvas, mCustomThumbnail,
+                    Math.round(mThumbnailFadeProgress * 255));
+        } else if (mCustomThumbnail != null && (thumbnailOnly || !mAnimating)) {
+            drawCustomThumbnail(canvas, mCustomThumbnail);
         } else {
             if (mCurrentPreviewItems.isEmpty() && !mAnimating) return;
             mPreviewItemManager.draw(canvas);
@@ -1133,63 +1156,99 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
         drawDot(canvas);
     }
 
-    private void drawCoverText(Canvas canvas) {
-        String text = mInfo.coverText;
-        if (text == null || text.isEmpty()) {
-            text = mInfo.title != null && mInfo.title.length() > 0
-                    ? extractGraphemes(mInfo.title.toString(), 1) : "?";
-        }
-        text = extractGraphemes(text, 1);
-
-        float cx = mBackground.getOffsetX() + mBackground.previewSize * mBackground.mScale / 2f;
-        float cy = mBackground.getOffsetY() + mBackground.previewSize * mBackground.mScale / 2f;
-        float textSize = mBackground.previewSize * mBackground.mScale * 0.45f;
-
-        mCoverTextPaint.setTextSize(textSize);
-        mCoverTextPaint.setTextAlign(Paint.Align.CENTER);
-        mCoverTextPaint.setColor(Color.WHITE);
-
-        Paint.FontMetrics fm = mCoverTextPaint.getFontMetrics();
-        float textY = cy - (fm.ascent + fm.descent) / 2f;
-        canvas.drawText(text, cx, textY, mCoverTextPaint);
+    public void onCustomThumbnailChanged() {
+        onCustomThumbnailChanged(false);
     }
 
-    private String extractGraphemes(String text, int maxGraphemes) {
-        if (text == null || text.isEmpty()) return "";
-        int endIndex = 0;
-        int graphemeCount = 0;
-        while (endIndex < text.length() && graphemeCount < maxGraphemes) {
-            int cp = text.codePointAt(endIndex);
-            endIndex += Character.charCount(cp);
-            graphemeCount++;
+    public void onCustomThumbnailChanged(boolean animate) {
+        if (mInfo == null || !mInfo.hasOption(FolderInfo.FLAG_CUSTOM_THUMBNAIL)) {
+            applyCustomThumbnail(null, animate);
+            return;
         }
-        return text.substring(0, Math.min(endIndex, text.length()));
+        FolderThumbnailManager.loadAsync(getContext(), mInfo.id,
+                bitmap -> applyCustomThumbnail(bitmap, animate));
     }
 
-    private String extractFirstGrapheme(String text) {
-        if (text == null || text.isEmpty()) return "";
-        int firstCodePoint = text.codePointAt(0);
-        int charCount = Character.charCount(firstCodePoint);
-        if (charCount < text.length()) {
-            int nextCodePoint = text.codePointAt(charCount);
-            if (nextCodePoint >= 0xFE00 && nextCodePoint <= 0xFE0F) {
-                charCount += Character.charCount(nextCodePoint);
-            }
-            if (charCount < text.length() && text.codePointAt(charCount) == 0x200D) {
-                int endIndex = charCount;
-                while (endIndex < text.length()) {
-                    int cp = text.codePointAt(endIndex);
-                    endIndex += Character.charCount(cp);
-                    if (endIndex < text.length()) {
-                        int next = text.codePointAt(endIndex);
-                        if (next != 0x200D && !(next >= 0xFE00 && next <= 0xFE0F)) break;
-                        endIndex += Character.charCount(next);
-                    }
-                }
-                charCount = endIndex;
-            }
+    private void applyCustomThumbnail(@Nullable Bitmap next, boolean animate) {
+        Bitmap previous = mCustomThumbnail;
+        if (previous == next) {
+            return;
         }
-        return text.substring(0, Math.min(charCount, text.length()));
+        mCustomThumbnail = next;
+        if (animate && isShown() && mBackgroundIsVisible) {
+            startThumbnailFade(previous);
+        } else {
+            endThumbnailFade();
+            invalidate();
+        }
+    }
+
+    private void startThumbnailFade(@Nullable Bitmap from) {
+        if (mThumbnailFadeAnimator != null) {
+            mThumbnailFadeAnimator.removeAllListeners();
+            mThumbnailFadeAnimator.cancel();
+        }
+        mFadeFromThumbnail = from;
+        mThumbnailFading = true;
+        mThumbnailFadeProgress = 0f;
+        ValueAnimator fade = ValueAnimator.ofFloat(0f, 1f);
+        fade.setDuration(THUMBNAIL_FADE_DURATION_MS);
+        fade.setInterpolator(Interpolators.STANDARD);
+        fade.addUpdateListener(a -> {
+            mThumbnailFadeProgress = (float) a.getAnimatedValue();
+            invalidate();
+        });
+        fade.addListener(new AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                endThumbnailFade();
+                invalidate();
+            }
+        });
+        mThumbnailFadeAnimator = fade;
+        fade.start();
+    }
+
+    private void endThumbnailFade() {
+        if (mThumbnailFadeAnimator != null) {
+            mThumbnailFadeAnimator.removeAllListeners();
+            mThumbnailFadeAnimator.cancel();
+            mThumbnailFadeAnimator = null;
+        }
+        mThumbnailFading = false;
+        mFadeFromThumbnail = null;
+        mThumbnailFadeProgress = 1f;
+    }
+
+    private void drawIconContent(Canvas canvas, @Nullable Bitmap thumbnail, int alpha) {
+        int saveCount = alpha < 255
+                ? canvas.saveLayerAlpha(0, 0, getWidth(), getHeight(), alpha)
+                : canvas.save();
+        if (thumbnail != null) {
+            drawCustomThumbnail(canvas, thumbnail);
+        } else if (!mCurrentPreviewItems.isEmpty() || mAnimating) {
+            mPreviewItemManager.draw(canvas);
+        }
+        canvas.restoreToCount(saveCount);
+    }
+
+
+    public boolean hasCustomThumbnail() {
+        return mCustomThumbnail != null;
+    }
+
+    public void setThumbnailShownDuringAnimation(boolean shown) {
+        mShowThumbnailWhileHidden = shown;
+        invalidate();
+    }
+
+    private void drawCustomThumbnail(Canvas canvas, Bitmap bitmap) {
+        mBackground.getDrawnShapePath(mThumbnailClipPath);
+        mThumbnailClipPath.computeBounds(mThumbnailBounds, true);
+        int saveCount = canvas.save();
+        canvas.clipPath(mThumbnailClipPath);
+        canvas.drawBitmap(bitmap, null, mThumbnailBounds, sThumbnailPaint);
+        canvas.restoreToCount(saveCount);
     }
 
     public void drawDot(Canvas canvas) {
@@ -1518,6 +1577,7 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
         if (mPressScaleAnimator != null) {
             mPressScaleAnimator.cancel();
         }
+        endThumbnailFade();
         super.onDetachedFromWindow();
     }
 
