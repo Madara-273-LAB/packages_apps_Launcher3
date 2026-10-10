@@ -259,6 +259,9 @@ public abstract class DragView<T extends Context & ActivityContext> extends Fram
              return;
         }
         mItemType = info.itemType;
+        if (info.spanX > 1 || info.spanY > 1) {
+            return;
+        }
         // Load the adaptive icon on a background thread and add the view in ui thread.
         MODEL_EXECUTOR.getHandler().postAtFrontOfQueue(() -> {
             ThemeManager themeManager = ThemeManager.INSTANCE.get(getContext());
