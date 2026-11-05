@@ -162,12 +162,7 @@ public class DepthController extends BaseDepthController implements StateHandler
         if (isStarted) {
             ensureDependencies();
             addOnDrawListener();
-            if (mLauncher != null && mLauncher.getDragLayer() != null) {
-                mLauncher.getDragLayer().post(() -> {
-                    mLauncher.getDragLayer().requestLayout();
-                    mLauncher.getDragLayer().invalidate();
-                });
-            }
+            pauseBlursOnWindows(false);
         } else {
             removeOnDrawListener();
             setBaseSurface(null);
