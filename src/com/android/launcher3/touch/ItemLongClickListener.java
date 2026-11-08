@@ -78,22 +78,7 @@ public class ItemLongClickListener {
         }
         if (!(v.getTag() instanceof ItemInfo)) return false;
 
-        ItemInfo info = (ItemInfo) v.getTag();
-
-        if (v instanceof FolderIcon) {
-            FolderIcon folder = (FolderIcon) v;
-            boolean isEnlargedOrEnlargeable = info.spanX == 2 || info.spanY == 2
-                    || canEnlargeFolder(launcher, info);
-            if (isEnlargedOrEnlargeable) {
-                DragOptions dragOptions = new DragOptions();
-                dragOptions.preDragCondition = folder.startLongPressAction();
-                if (dragOptions.preDragCondition != null) {
-                    launcher.setWaitingForResult(null);
-                    beginDrag(v, launcher, info, dragOptions);
-                    return true;
-                }
-            }
-        }
+        if (launcher.getWorkspace().getBatchEditor().startDrag(v)) return true;
 
         launcher.setWaitingForResult(null);
         beginDrag(v, launcher, info, new DragOptions());
