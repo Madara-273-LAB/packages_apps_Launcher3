@@ -429,20 +429,8 @@ public class PreviewBackground extends DelegatedCellDrawing {
         drawShadow(canvas);
     }
 
-    private Rect computeBlurBounds() {
-        if (mFolderStyle == LauncherSettings.Favorites.FOLDER_STYLE_GRID) {
-            float size = previewSize * mScale;
-            float offset = (previewSize - size) / 2;
-            int left = (int) (getOffsetX() + offset);
-            int top = (int) (getOffsetY() + offset);
-            return new Rect(left, top, (int) (left + size), (int) (top + size));
-        }
-        int r = getScaledRadius();
-        return new Rect(getOffsetX(), getOffsetY(), getOffsetX() + 2 * r, getOffsetY() + 2 * r);
-    }
-
-    private ShapeDelegate getShape() {
-        return ThemeManager.INSTANCE.get(mContext).getFolderShape();
+    public ShapeDelegate getShape() {
+        return ThemeManager.INSTANCE.get(mContext).folderShapeForSpan(mSpanX, mSpanY);
     }
 
     private float getCornerRadius(
