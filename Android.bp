@@ -417,21 +417,16 @@ java_import {
     ],
 }
 
-android_library_import {
-    name: "lib-emoji2-emojipicker",
-    aars: ["libs/emoji2-emojipicker-1.6.0.aar"],
-    sdk_version: "current",
-    static_libs: [
-        "androidx.emoji2_emoji2",
-        "androidx.emoji2_emoji2-views-helper",
-        "androidx.recyclerview_recyclerview",
-        "androidx.core_core",
-    ],
+license {
+    name: "Launcher3_folder_cover_emoji_license",
+    license_kinds: ["SPDX-license-identifier-OFL-1.1"],
+    license_text: ["assets/licenses/NotoEmoji-OFL.txt"],
 }
 
 // Library with all the dependencies for building Launcher3
 android_library {
     name: "Launcher3ResLib",
+    licenses: ["Android-Apache-2.0", "Launcher3_folder_cover_emoji_license"],
     asset_dirs: ["assets"],
     srcs: [],
     resource_dirs: ["res"],
