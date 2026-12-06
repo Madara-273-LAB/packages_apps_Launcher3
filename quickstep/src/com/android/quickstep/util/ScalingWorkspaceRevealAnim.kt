@@ -299,8 +299,12 @@ class ScalingWorkspaceRevealAnim(
         )
     }
 
+    private var durationScale = 1f
+
+    fun withDurationScale(scale: Float) = apply { durationScale = scale }
+
     fun getAnimators(): AnimatorSet {
-        return animation.buildAnim()
+        return animation.buildAnim().also { AppAnimationSpeed.scaleAnimator(it, durationScale) }
     }
 
     fun start() {

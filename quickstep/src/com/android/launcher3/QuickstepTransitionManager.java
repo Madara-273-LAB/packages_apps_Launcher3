@@ -163,6 +163,7 @@ import com.android.quickstep.SystemUiProxy;
 import com.android.quickstep.TaskViewUtils;
 import com.android.quickstep.util.AlreadyStartedBackAnimState;
 import com.android.quickstep.util.AnimatorBackState;
+import com.android.quickstep.util.AppAnimationSpeed;
 import com.android.quickstep.util.BackAnimState;
 import com.android.quickstep.util.CrossDisplayMoveTransition;
 import com.android.quickstep.util.FolderCoverCloseAnimation;
@@ -457,12 +458,12 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
 
         // Note that this duration is a guess as we do not know if the animation will be a
         // recents launch or not for sure until we know the opening app targets.
-        long duration = fromRecents
+        long duration = AppAnimationSpeed.scale(fromRecents
                 ? RECENTS_LAUNCH_DURATION
-                : LAUNCHER_APP_OPEN_DURATION;
+                : LAUNCHER_APP_OPEN_DURATION, AppAnimationSpeed.getLaunchScale(mLauncher));
 
-        long statusBarTransitionDelay = duration - STATUS_BAR_TRANSITION_DURATION
-                - STATUS_BAR_TRANSITION_PRE_DELAY;
+        long statusBarTransitionDelay = Math.max(0, duration - STATUS_BAR_TRANSITION_DURATION
+                - STATUS_BAR_TRANSITION_PRE_DELAY);
       ActivityOptions options = ActivityOptions.makeRemoteAnimation(
               new RemoteAnimationAdapter(appLaunchRunner, duration, statusBarTransitionDelay),
               new RemoteTransition(appLaunchRemoteTransition, mLauncher.getIApplicationThread(),
@@ -2033,6 +2034,8 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
             }
         });
 
+        AppAnimationSpeed.scaleAnimator(closingAnimator,
+                AppAnimationSpeed.getCloseScale(mLauncher));
         return closingAnimator;
     }
 
@@ -2182,7 +2185,9 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
                         new ScalingWorkspaceRevealAnim(mLauncher, rectFSpringAnim,
                                 rectFSpringAnim.getTargetRect(),
                                 !fromPredictiveBack /* playAlphaReveal */,
-                                true /* playBlur */).getAnimators());
+                                true /* playBlur */)
+                                .withDurationScale(AppAnimationSpeed.getCloseScale(mLauncher))
+                                .getAnimators());
 
                 playWorkspaceReveal = false;
             }
@@ -2250,6 +2255,8 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
                 Pair<AnimatorSet, Runnable> contentAnimator =
                         getLauncherContentAnimator(false, LAUNCHER_RESUME_START_DELAY,
                                 skipAllAppsScale);
+                AppAnimationSpeed.scaleAnimator(contentAnimator.first,
+                        AppAnimationSpeed.getCloseScale(mLauncher));
                 anim.play(contentAnimator.first);
                 anim.addListener(new AnimatorListenerAdapter() {
                     @Override
@@ -2258,7 +2265,10 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
                     }
                 });
             } else if (playWorkspaceReveal) {
-                anim.play(new WorkspaceRevealAnim(mLauncher, false).getAnimators());
+                AnimatorSet reveal = new WorkspaceRevealAnim(mLauncher, false).getAnimators();
+                AppAnimationSpeed.scaleAnimator(reveal,
+                        AppAnimationSpeed.getCloseScale(mLauncher));
+                anim.play(reveal);
             }
         }
 
@@ -2524,6 +2534,7 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
                 addCujInstrumentation(anim, Cuj.CUJ_LAUNCHER_APP_LAUNCH_FROM_ICON);
                 skipFirstFrame = false;
             }
+            AppAnimationSpeed.scaleAnimator(anim, AppAnimationSpeed.getLaunchScale(mLauncher));
 
             if (launcherClosing) {
                 anim.addListener(mForceInvisibleListener);
