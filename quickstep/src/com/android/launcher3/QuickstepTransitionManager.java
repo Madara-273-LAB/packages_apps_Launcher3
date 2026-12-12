@@ -140,7 +140,6 @@ import com.android.launcher3.DeviceProfile.OnDeviceProfileChangeListener;
 import com.android.launcher3.LauncherAnimationRunner.RemoteAnimationFactory;
 import com.android.launcher3.anim.AnimationSuccessListener;
 import com.android.launcher3.anim.AnimatorListeners;
-import com.android.launcher3.anim.AnimatorPlaybackController;
 import com.android.launcher3.compat.AccessibilityManagerCompat;
 import com.android.launcher3.dragndrop.DragLayer;
 import com.android.launcher3.icons.FastBitmapDrawable;
@@ -368,7 +367,7 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
                 @Override
                 public void setUnlockAmount(float amount, boolean forceIfAnimating) {
                     MAIN_EXECUTOR.execute(() -> {
-                        if (mKeyguardUnlockAnimationController == null || forceIfAnimating) {
+                        if (mWorkspaceUnlockAnimation == null || forceIfAnimating) {
                             setWorkspaceUnlockRevealAmount(amount);
                         }
                     });
@@ -400,7 +399,7 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
                 @Override
                 public void dispatchSmartspaceStateToSysui() { }
             };
-    private AnimatorPlaybackController mKeyguardUnlockAnimationController;
+    @Nullable private AnimatorSet mWorkspaceUnlockAnimation;
     private boolean mHasPlayedWorkspaceUnlockReveal;
     private boolean mWorkspaceUnlockRevealPrepared;
     private int mWorkspaceUnlockRevealVerifyAttempts;
@@ -2228,14 +2227,13 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
 
     public void onLauncherWindowFocusChanged(boolean hasFocus) {
         if (hasFocus && mWorkspaceUnlockRevealPrepared
-                && mKeyguardUnlockAnimationController == null) {
+                && mWorkspaceUnlockAnimation == null) {
             finishWorkspaceUnlockReveal();
         }
     }
 
     public void onUserPresent() {
-        if (mKeyguardUnlockAnimationController == null
-                || !mKeyguardUnlockAnimationController.getAnimationPlayer().isRunning()) {
+        if (mWorkspaceUnlockRevealPrepared && mWorkspaceUnlockAnimation == null) {
             finishWorkspaceUnlockReveal();
         }
     }
@@ -2253,43 +2251,29 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
             prepareWorkspaceUnlockReveal();
             return;
         }
-        if (mKeyguardUnlockAnimationController != null || mHasPlayedWorkspaceUnlockReveal) {
+        if (mWorkspaceUnlockAnimation != null || mHasPlayedWorkspaceUnlockReveal) {
             return;
         }
 
         mHandler.removeCallbacks(mWorkspaceUnlockRevealStateVerifier);
         mHasPlayedWorkspaceUnlockReveal = true;
+        // Own a single animator for this unlock. Layout changes can recreate animations managed
+        // by CannedAnimationCoordinator, even while their playback is still in progress.
+        AnimatorSet revealAnimation =
+                new WorkspaceRevealAnim(mLauncher, false /* animateOverviewScrim */,
+                        animateDepth).getAnimators();
+        revealAnimation.addListener(new AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                if (mWorkspaceUnlockAnimation == animation) {
+                    finishWorkspaceUnlockReveal();
+                }
+            }
+        });
+        mLauncher.getStateManager().setCurrentAnimation(revealAnimation);
+        mWorkspaceUnlockAnimation = revealAnimation;
         setWorkspaceUnlockRevealAmount(0f);
-        mLauncher.getAnimationCoordinator().setAnimation(this, pendingAnimation -> {
-            AnimatorSet revealAnimator =
-                    new WorkspaceRevealAnim(mLauncher, false /* animateOverviewScrim */,
-                            animateDepth).getAnimators();
-            revealAnimator.addListener(new AnimatorListenerAdapter() {
-                @Override
-                public void onAnimationStart(Animator animation) {
-                    setWorkspaceUnlockRevealAmount(0f);
-                }
-
-                @Override
-                public void onAnimationCancel(Animator animation) {
-                    finishWorkspaceUnlockReveal();
-                }
-
-                @Override
-                public void onAnimationEnd(Animator animation) {
-                    finishWorkspaceUnlockReveal();
-                }
-            });
-            pendingAnimation.add(revealAnimator);
-        }, WorkspaceRevealAnim.DURATION_MS);
-        mKeyguardUnlockAnimationController =
-                mLauncher.getAnimationCoordinator().getPlaybackController(this);
-        if (mKeyguardUnlockAnimationController != null) {
-            mKeyguardUnlockAnimationController.setEndAction(this::finishWorkspaceUnlockReveal);
-            mKeyguardUnlockAnimationController.start();
-        } else {
-            finishWorkspaceUnlockReveal();
-        }
+        revealAnimation.start();
     }
 
     private void cancelWorkspaceUnlockReveal() {
@@ -2298,40 +2282,48 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
 
     private void cancelWorkspaceUnlockReveal(boolean resetViews) {
         mHandler.removeCallbacks(mWorkspaceUnlockRevealStateVerifier);
-        if (mKeyguardUnlockAnimationController != null) {
-            AnimatorPlaybackController keyguardUnlockAnimationController =
-                    mKeyguardUnlockAnimationController;
-            mKeyguardUnlockAnimationController = null;
-            keyguardUnlockAnimationController.getAnimationPlayer().cancel();
+        if (mWorkspaceUnlockAnimation != null) {
+            AnimatorSet revealAnimation = mWorkspaceUnlockAnimation;
+            mWorkspaceUnlockAnimation = null;
+            revealAnimation.cancel();
         }
         mWorkspaceUnlockRevealPrepared = false;
         mWorkspaceUnlockRevealVerifyAttempts = 0;
         if (resetViews) {
-            setWorkspaceUnlockRevealAmount(1f);
-            resetWorkspaceUnlockScrim();
+            restoreWorkspaceAfterUnlockReveal();
         }
     }
 
     private void finishWorkspaceUnlockReveal() {
         mHandler.removeCallbacks(mWorkspaceUnlockRevealStateVerifier);
-        mKeyguardUnlockAnimationController = null;
+        mWorkspaceUnlockAnimation = null;
         mHasPlayedWorkspaceUnlockReveal = true;
         mWorkspaceUnlockRevealPrepared = false;
         mWorkspaceUnlockRevealVerifyAttempts = 0;
+        restoreWorkspaceAfterUnlockReveal();
+    }
+
+    private void restoreWorkspaceAfterUnlockReveal() {
         setWorkspaceUnlockRevealAmount(1f);
         resetWorkspaceUnlockScrim();
+        if (mLauncher.getStateManager().isInStableState(NORMAL)) {
+            // Wake-and-unlock can skip or cancel the depth animation. Clear any blur left
+            // on the workspace views even when the window's blur surface is unavailable.
+            mLauncher.getDepthController().setState(NORMAL);
+            mLauncher.getDepthBlurTargets().forEach(target -> target.setRenderEffect(null));
+        }
     }
 
     private void scheduleWorkspaceUnlockRevealStateVerifier() {
         mHandler.removeCallbacks(mWorkspaceUnlockRevealStateVerifier);
-        if (mWorkspaceUnlockRevealPrepared && mKeyguardUnlockAnimationController == null) {
+        if (mWorkspaceUnlockRevealPrepared && mWorkspaceUnlockAnimation == null) {
             mHandler.postDelayed(mWorkspaceUnlockRevealStateVerifier,
                     WORKSPACE_UNLOCK_REVEAL_VERIFY_INTERVAL_MS);
         }
     }
 
     private void verifyWorkspaceUnlockRevealState() {
-        if (!mWorkspaceUnlockRevealPrepared || mKeyguardUnlockAnimationController != null) {
+        if (!mWorkspaceUnlockRevealPrepared || mWorkspaceUnlockAnimation != null) {
             return;
         }
         if (mLauncher.hasWindowFocus()
