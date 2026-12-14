@@ -1410,7 +1410,10 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
         if (!mForceHideDot && ((mDotInfo != null && mDotInfo.hasDot()) || mDotScale > 0)) {
             Rect iconBounds = mDotParams.iconBounds;
             // FolderIcon draws the icon to be top-aligned (with padding) & horizontally-centered
-            int iconSize = mActivity.getDeviceProfile().getWorkspaceIconProfile().getIconSizePx();
+            DeviceProfile dp = mActivity.getDeviceProfile();
+            int iconSize = isInHotseat()
+                    ? dp.getHotseatIconSizePx()
+                    : dp.getWorkspaceIconProfile().getIconSizePx();
             iconBounds.left = (getWidth() - iconSize) / 2;
             iconBounds.right = iconBounds.left + iconSize;
             iconBounds.top = getPaddingTop();
@@ -1440,7 +1443,10 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
         boolean shouldCenterIcon = mActivity.getDeviceProfile().getWorkspaceIconProfile()
                 .getIconCenterVertically();
         if (shouldCenterIcon || !shouldShowLabel) {
-            int iconSize = mActivity.getDeviceProfile().getWorkspaceIconProfile().getIconSizePx();
+            DeviceProfile dp = mActivity.getDeviceProfile();
+            int iconSize = isInHotseat()
+                    ? dp.getHotseatIconSizePx()
+                    : dp.getWorkspaceIconProfile().getIconSizePx();
             int cellHeightPx = shouldShowLabel
                     ? mActivity.getDeviceProfile().getWorkspaceIconProfile().getCellHeightPx()
                     : iconSize;
@@ -1666,8 +1672,8 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
         mLongPressHelper.cancelLongPress();
     }
 
-    private boolean isInHotseat() {
-        return mInfo.container == LauncherSettings.Favorites.CONTAINER_HOTSEAT;
+    boolean isInHotseat() {
+        return mInfo != null && mInfo.container == LauncherSettings.Favorites.CONTAINER_HOTSEAT;
     }
 
     public void clearLeaveBehindIfExists() {

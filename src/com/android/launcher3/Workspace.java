@@ -3493,7 +3493,8 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                 mDragOverView.getMeasuredHeight(),
                 mDragOverView.getPaddingTop(),
                 1,
-                1);
+                1,
+                mLauncher.isHotseatLayout(mDragTargetLayout));
 
             // The full preview background should appear behind the icon
             mFolderCreateBg.isClipping = false;

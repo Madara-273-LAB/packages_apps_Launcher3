@@ -188,7 +188,24 @@ public class PreviewBackground extends DelegatedCellDrawing {
             int spanY,
             boolean circularExpandedFolders,
             Rect outBounds) {
-        int previewSize = grid.folderIconSizePx;
+        calculateBackgroundBounds(grid, availableSpaceX, availableSpaceY, topPadding,
+                spanX, spanY, circularExpandedFolders, false, outBounds);
+    }
+
+    public static void calculateBackgroundBounds(
+            DeviceProfile grid,
+            int availableSpaceX,
+            int availableSpaceY,
+            int topPadding,
+            int spanX,
+            int spanY,
+            boolean circularExpandedFolders,
+            boolean isInHotseat,
+            Rect outBounds) {
+        int previewSize = isInHotseat ? grid.getHotseatFolderIconSizePx() : grid.folderIconSizePx;
+        int folderIconOffsetY = isInHotseat
+                ? grid.getHotseatFolderIconOffsetYPx()
+                : grid.folderIconOffsetYPx;
         Point borderSpace = grid.getWorkspaceIconProfile().getCellLayoutBorderSpacePx();
         Point cellSize = grid.getWorkspaceIconProfile().getCellSize();
 
@@ -221,10 +238,10 @@ public class PreviewBackground extends DelegatedCellDrawing {
             backgroundLeft = availableSpaceX > 0
                     ? (availableSpaceX - backgroundWidth) / 2
                     : (cellWidth - previewSize) / 2;
-            backgroundTop = topPadding + grid.folderIconOffsetYPx;
+            backgroundTop = topPadding + folderIconOffsetY;
         } else {
             backgroundHeight = (spanY - 1) * (cellHeight + borderSpace.y) + previewSize;
-            backgroundTop = topPadding + grid.folderIconOffsetYPx;
+            backgroundTop = topPadding + folderIconOffsetY;
 
             if (spanX == 1) {
                 backgroundWidth = previewSize;
@@ -285,6 +302,14 @@ public class PreviewBackground extends DelegatedCellDrawing {
 
     public void setup(Context context, ActivityContext activity, View invalidateDelegate,
             int availableSpaceX, int availableSpaceY, int topPadding, int spanX, int spanY) {
+        setup(context, activity, invalidateDelegate, availableSpaceX, availableSpaceY,
+                topPadding, spanX, spanY,
+                invalidateDelegate instanceof FolderIcon folderIcon && folderIcon.isInHotseat());
+    }
+
+    public void setup(Context context, ActivityContext activity, View invalidateDelegate,
+            int availableSpaceX, int availableSpaceY, int topPadding, int spanX, int spanY,
+            boolean isInHotseat) {
         mInvalidateDelegate = invalidateDelegate;
         mSpanX = spanX;
         mSpanY = spanY;
@@ -301,7 +326,7 @@ public class PreviewBackground extends DelegatedCellDrawing {
         ta.recycle();
 
         DeviceProfile grid = activity.getDeviceProfile();
-        previewSize = grid.folderIconSizePx;
+        previewSize = isInHotseat ? grid.getHotseatFolderIconSizePx() : grid.folderIconSizePx;
 
         calculateBackgroundBounds(
             grid,
@@ -311,6 +336,7 @@ public class PreviewBackground extends DelegatedCellDrawing {
             spanX,
             spanY,
             mCircularExpandedFolders,
+            isInHotseat,
             mBackgroundBounds);
         mTargetBackgroundBounds.set(mBackgroundBounds);
 
