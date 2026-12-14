@@ -250,7 +250,11 @@ class ScalingWorkspaceRevealAnim(
 
         // Needed to avoid text artefacts during the scale animation.
         workspace.setLayerType(View.LAYER_TYPE_HARDWARE, null)
-        hotseat.setLayerType(View.LAYER_TYPE_HARDWARE, null)
+        if (!hotseat.hasLiveBlurBackground()) {
+            hotseat.setLayerType(View.LAYER_TYPE_HARDWARE, null)
+        } else if (hotseat.layerType != View.LAYER_TYPE_NONE) {
+            hotseat.setLayerType(View.LAYER_TYPE_NONE, null)
+        }
         animation.addListener(
             object : AnimatorListenerAdapter() {
                 override fun onAnimationCancel(animation: Animator) {
@@ -287,7 +291,9 @@ class ScalingWorkspaceRevealAnim(
                     }
 
                     workspace.setLayerType(View.LAYER_TYPE_NONE, null)
-                    hotseat.setLayerType(View.LAYER_TYPE_NONE, null)
+                    if (hotseat.layerType != View.LAYER_TYPE_NONE) {
+                        hotseat.setLayerType(View.LAYER_TYPE_NONE, null)
+                    }
 
                     // Reset the cached animations.
                     Animations.setOngoingAnimation(workspace, animation = null)
