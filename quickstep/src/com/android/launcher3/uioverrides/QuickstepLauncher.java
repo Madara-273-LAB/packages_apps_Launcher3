@@ -59,7 +59,6 @@ import static com.android.launcher3.popup.SystemShortcut.BUBBLE_SHORTCUT;
 import static com.android.launcher3.popup.SystemShortcut.CUSTOMIZE_FOLDER;
 import static com.android.launcher3.popup.SystemShortcut.DONT_SUGGEST_APP;
 import static com.android.launcher3.popup.SystemShortcut.FLOATING;
-import static com.android.launcher3.popup.SystemShortcut.INSTALL;
 import static com.android.launcher3.popup.SystemShortcut.KILL_APP;
 import static com.android.launcher3.popup.SystemShortcut.ENLARGE;
 import static com.android.launcher3.popup.SystemShortcut.INSTALL;
@@ -779,30 +778,6 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
 
     public void onItemPinnedFromContextMenu() {
         mHotseatPredictionController.onItemPinnedFromContextMenu();
-    }
-
-    @Override
-    protected void onScreenOnChanged(boolean isOn) {
-        super.onScreenOnChanged(isOn);
-        if (mAppTransitionManager != null) {
-            mAppTransitionManager.onScreenOnChanged(isOn);
-        }
-    }
-
-    @Override
-    protected void onUserPresent() {
-        super.onUserPresent();
-        if (mAppTransitionManager != null) {
-            mAppTransitionManager.onUserPresent();
-        }
-    }
-
-    @Override
-    public void onWindowFocusChanged(boolean hasFocus) {
-        super.onWindowFocusChanged(hasFocus);
-        if (mAppTransitionManager != null) {
-            mAppTransitionManager.onLauncherWindowFocusChanged(hasFocus);
-        }
     }
 
     @Override

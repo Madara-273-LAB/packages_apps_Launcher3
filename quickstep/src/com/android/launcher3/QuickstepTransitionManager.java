@@ -52,9 +52,6 @@ import static com.android.launcher3.BaseActivity.PENDING_INVISIBLE_BY_WALLPAPER_
 import static com.android.launcher3.Flags.appLaunchBlur;
 import static com.android.launcher3.Flags.refactorTaskbarUiState;
 import static com.android.launcher3.Flags.syncAppLaunchWithTaskbarStash;
-import static com.android.launcher3.LauncherAnimUtils.HOTSEAT_SCALE_PROPERTY_FACTORY;
-import static com.android.launcher3.LauncherAnimUtils.SCALE_INDEX_REVEAL_ANIM;
-import static com.android.launcher3.LauncherAnimUtils.WORKSPACE_SCALE_PROPERTY_FACTORY;
 import static com.android.launcher3.LauncherAnimUtils.SCALE_PROPERTY;
 import static com.android.launcher3.LauncherPrefs.APP_LAUNCH_BLUR_ENABLED;
 import static com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APPWIDGET;
@@ -176,7 +173,6 @@ import com.android.quickstep.util.RectFSpringAnim.TaskbarHotseatSpringConfig;
 import com.android.quickstep.util.RectFSpringAnim.WidgetSpringConfig;
 import com.android.quickstep.util.ScalingWorkspaceRevealAnim;
 import com.android.quickstep.util.SurfaceTransaction;
-import com.android.quickstep.util.SystemUiFlagUtils;
 import com.android.quickstep.util.SurfaceTransaction.SurfaceProperties;
 import com.android.quickstep.util.SurfaceTransactionApplier;
 import com.android.quickstep.util.TaskRestartedDuringLaunchListener;
@@ -192,7 +188,6 @@ import com.android.systemui.animation.RemoteAnimationRunnerCompat;
 import com.android.systemui.animation.RemoteTransitionDelegate;
 import com.android.systemui.shared.system.BlurUtils;
 import com.android.systemui.shared.system.InteractionJankMonitorWrapper;
-import com.android.systemui.shared.system.smartspace.ILauncherUnlockAnimationController;
 import com.android.systemui.shared.system.QuickStepContract;
 import com.android.wm.shell.shared.desktopmode.DesktopModeStatus;
 import com.android.wm.shell.startingsurface.IStartingWindowListener;
@@ -314,54 +309,6 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
     private final Interpolator mOpeningInterpolator;
 
     private final SystemUiProxy mSystemUiProxy;
-    private final ILauncherUnlockAnimationController mLauncherUnlockAnimationController =
-            new ILauncherUnlockAnimationController.Stub() {
-                @Override
-                public void prepareForUnlock(boolean animateSmartspace,
-                        Rect lockscreenSmartspaceBounds, int selectedPage) {
-                    runOnMainSync(QuickstepTransitionManager.this::prepareWorkspaceUnlockReveal);
-                }
-
-                @Override
-                public void setUnlockAmount(float amount, boolean forceIfAnimating) {
-                    MAIN_EXECUTOR.execute(() -> {
-                        if (mWorkspaceUnlockAnimation == null || forceIfAnimating) {
-                            setWorkspaceUnlockRevealAmount(amount);
-                        }
-                    });
-                }
-
-                @Override
-                public void playUnlockAnimation(boolean unlocked, long duration, long startDelay) {
-                    // SystemUI has already accounted for keyguard timing; don't delay the
-                    // launcher-side reveal again.
-                    MAIN_EXECUTOR.execute(() -> playWorkspaceUnlockReveal(unlocked,
-                            false /* animateDepth */));
-                }
-
-                @Override
-                public void playUnlockAnimationWithWallpaperDepth(boolean unlocked, long duration,
-                        long startDelay, boolean animateWallpaperDepth) {
-                    // SystemUI has already accounted for keyguard timing; don't delay the
-                    // launcher-side reveal again.
-                    MAIN_EXECUTOR.execute(() -> playWorkspaceUnlockReveal(unlocked,
-                            animateWallpaperDepth));
-                }
-
-                @Override
-                public void setSmartspaceSelectedPage(int selectedPage) { }
-
-                @Override
-                public void setSmartspaceVisibility(int visibility) { }
-
-                @Override
-                public void dispatchSmartspaceStateToSysui() { }
-            };
-    @Nullable private AnimatorSet mWorkspaceUnlockAnimation;
-    private boolean mHasPlayedWorkspaceUnlockReveal;
-    private boolean mWorkspaceUnlockRevealPrepared;
-    private int mWorkspaceUnlockRevealVerifyAttempts;
-    private final Runnable mWorkspaceUnlockRevealStateVerifier;
 
     public QuickstepTransitionManager(QuickstepLauncher launcher) {
         mLauncher = launcher;
@@ -378,9 +325,6 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
 
         mLauncher.addOnDeviceProfileChangeListener(this);
         mSystemUiProxy = SystemUiProxy.INSTANCE.get(mLauncher);
-        mWorkspaceUnlockRevealStateVerifier = this::verifyWorkspaceUnlockRevealState;
-        mSystemUiProxy.setLauncherUnlockAnimationController(
-                mLauncher.getComponentName().getClassName(), mLauncherUnlockAnimationController);
 
         if (ENABLE_SHELL_STARTING_SURFACE) {
             mTaskStartParams = new LinkedHashMap<>(MAX_NUM_TASKS) {
@@ -1575,8 +1519,6 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
         unregisterRemoteAnimations();
         unregisterRemoteTransitions();
         mLauncher.removeOnDeviceProfileChangeListener(this);
-        cancelWorkspaceUnlockReveal();
-        mSystemUiProxy.setLauncherUnlockAnimationController(null, null);
         SystemUiProxy.INSTANCE.get(mLauncher).setStartingWindowListener(null);
         if (BuildConfig.IS_STUDIO_BUILD && !mRegisteredTaskStackChangeListener.isEmpty()) {
             Log.e(TAG, "IllegalState: Failed to run onEndCallback created from"
@@ -2273,153 +2215,6 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
         }
 
         return new AnimatorBackState(rectFSpringAnim, anim);
-    }
-
-    public void onScreenOnChanged(boolean isOn) {
-        if (isOn && SystemUiFlagUtils.isLocked(mSystemUiProxy.getLastSystemUiStateFlags())) {
-            prepareWorkspaceUnlockReveal();
-            scheduleWorkspaceUnlockRevealStateVerifier();
-        } else {
-            cancelWorkspaceUnlockReveal();
-        }
-    }
-
-    public void onLauncherWindowFocusChanged(boolean hasFocus) {
-        if (hasFocus && mWorkspaceUnlockRevealPrepared
-                && mWorkspaceUnlockAnimation == null) {
-            finishWorkspaceUnlockReveal();
-        }
-    }
-
-    public void onUserPresent() {
-        if (mWorkspaceUnlockRevealPrepared && mWorkspaceUnlockAnimation == null) {
-            finishWorkspaceUnlockReveal();
-        }
-    }
-
-    private void prepareWorkspaceUnlockReveal() {
-        cancelWorkspaceUnlockReveal(false /* resetViews */);
-        mHasPlayedWorkspaceUnlockReveal = false;
-        mWorkspaceUnlockRevealPrepared = true;
-        mWorkspaceUnlockRevealVerifyAttempts = 0;
-        setWorkspaceUnlockRevealAmount(0f);
-    }
-
-    private void playWorkspaceUnlockReveal(boolean unlocked, boolean animateDepth) {
-        if (!unlocked) {
-            prepareWorkspaceUnlockReveal();
-            return;
-        }
-        if (mWorkspaceUnlockAnimation != null || mHasPlayedWorkspaceUnlockReveal) {
-            return;
-        }
-
-        mHandler.removeCallbacks(mWorkspaceUnlockRevealStateVerifier);
-        mHasPlayedWorkspaceUnlockReveal = true;
-        // Own a single animator for this unlock. Layout changes can recreate animations managed
-        // by CannedAnimationCoordinator, even while their playback is still in progress.
-        AnimatorSet revealAnimation =
-                new WorkspaceRevealAnim(mLauncher, false /* animateOverviewScrim */,
-                        animateDepth).getAnimators();
-        revealAnimation.addListener(new AnimatorListenerAdapter() {
-            @Override
-            public void onAnimationEnd(Animator animation) {
-                if (mWorkspaceUnlockAnimation == animation) {
-                    finishWorkspaceUnlockReveal();
-                }
-            }
-        });
-        mLauncher.getStateManager().setCurrentAnimation(revealAnimation);
-        mWorkspaceUnlockAnimation = revealAnimation;
-        setWorkspaceUnlockRevealAmount(0f);
-        revealAnimation.start();
-    }
-
-    private void cancelWorkspaceUnlockReveal() {
-        cancelWorkspaceUnlockReveal(true /* resetViews */);
-    }
-
-    private void cancelWorkspaceUnlockReveal(boolean resetViews) {
-        mHandler.removeCallbacks(mWorkspaceUnlockRevealStateVerifier);
-        if (mWorkspaceUnlockAnimation != null) {
-            AnimatorSet revealAnimation = mWorkspaceUnlockAnimation;
-            mWorkspaceUnlockAnimation = null;
-            revealAnimation.cancel();
-        }
-        mWorkspaceUnlockRevealPrepared = false;
-        mWorkspaceUnlockRevealVerifyAttempts = 0;
-        if (resetViews) {
-            restoreWorkspaceAfterUnlockReveal();
-        }
-    }
-
-    private void finishWorkspaceUnlockReveal() {
-        mHandler.removeCallbacks(mWorkspaceUnlockRevealStateVerifier);
-        mWorkspaceUnlockAnimation = null;
-        mHasPlayedWorkspaceUnlockReveal = true;
-        mWorkspaceUnlockRevealPrepared = false;
-        mWorkspaceUnlockRevealVerifyAttempts = 0;
-        restoreWorkspaceAfterUnlockReveal();
-    }
-
-    private void restoreWorkspaceAfterUnlockReveal() {
-        setWorkspaceUnlockRevealAmount(1f);
-        resetWorkspaceUnlockScrim();
-        if (mLauncher.getStateManager().isInStableState(NORMAL)) {
-            // Wake-and-unlock can skip or cancel the depth animation. Clear any blur left
-            // on the workspace views even when the window's blur surface is unavailable.
-            mLauncher.getDepthController().setState(NORMAL);
-            mLauncher.getDepthBlurTargets().forEach(target -> target.setRenderEffect(null));
-        }
-    }
-
-    private void scheduleWorkspaceUnlockRevealStateVerifier() {
-        mHandler.removeCallbacks(mWorkspaceUnlockRevealStateVerifier);
-        if (mWorkspaceUnlockRevealPrepared && mWorkspaceUnlockAnimation == null) {
-            mHandler.postDelayed(mWorkspaceUnlockRevealStateVerifier,
-                    WORKSPACE_UNLOCK_REVEAL_VERIFY_INTERVAL_MS);
-        }
-    }
-
-    private void verifyWorkspaceUnlockRevealState() {
-        if (!mWorkspaceUnlockRevealPrepared || mWorkspaceUnlockAnimation != null) {
-            return;
-        }
-        if (mLauncher.hasWindowFocus()
-                || !SystemUiFlagUtils.isLocked(mSystemUiProxy.getLastSystemUiStateFlags())) {
-            finishWorkspaceUnlockReveal();
-        } else if (++mWorkspaceUnlockRevealVerifyAttempts
-                < WORKSPACE_UNLOCK_REVEAL_VERIFY_ATTEMPTS) {
-            scheduleWorkspaceUnlockRevealStateVerifier();
-        } else {
-            finishWorkspaceUnlockReveal();
-        }
-    }
-
-    private void resetWorkspaceUnlockScrim() {
-        mLauncher.getRootView().getSysUiScrim().getSysUIMultiplier().cancelAnimation();
-        mLauncher.getRootView().getSysUiScrim().getSysUIMultiplier().updateValue(1f);
-    }
-
-    private void setWorkspaceUnlockRevealAmount(float amount) {
-        Workspace<?> workspace = mLauncher.getWorkspace();
-        Hotseat hotseat = mLauncher.getHotseat();
-        workspace.setPivotToScaleWithSelf(hotseat);
-        float scaleStart = DynamicResource.provider(mLauncher)
-                .getFloat(R.dimen.swipe_up_scale_start);
-        float scale = scaleStart + (1f - scaleStart) * amount;
-        WORKSPACE_SCALE_PROPERTY_FACTORY.get(SCALE_INDEX_REVEAL_ANIM).set(workspace, scale);
-        HOTSEAT_SCALE_PROPERTY_FACTORY.get(SCALE_INDEX_REVEAL_ANIM).set(hotseat, scale);
-        workspace.setAlpha(amount);
-        hotseat.setAlpha(amount);
-    }
-
-    private void runOnMainSync(Runnable runnable) {
-        try {
-            MAIN_EXECUTOR.submit(runnable).get();
-        } catch (Exception e) {
-            Log.e(TAG, "Failed to run launcher unlock animation step", e);
-        }
     }
 
     /** Get animation duration for taskbar for going to home. */
