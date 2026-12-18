@@ -386,6 +386,8 @@ public class LauncherSettings {
             columnsToTypes.put(OPTIONS, "INTEGER NOT NULL DEFAULT 0");
             columnsToTypes.put(APPWIDGET_SOURCE, "INTEGER NOT NULL DEFAULT -1");
             columnsToTypes.put(ICON_SIZE_DP, "INTEGER NOT NULL DEFAULT 0");
+            columnsToTypes.put(FOLDER_STYLE, "INTEGER NOT NULL DEFAULT 0");
+            columnsToTypes.put(COVER_TEXT, "TEXT");
             return columnsToTypes;
         }
 

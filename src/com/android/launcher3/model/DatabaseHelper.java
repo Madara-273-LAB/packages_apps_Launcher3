@@ -55,7 +55,9 @@ import com.android.launcher3.widget.LauncherWidgetHolder;
 import java.io.File;
 import java.net.URISyntaxException;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
@@ -70,7 +72,7 @@ public class DatabaseHelper extends SQLiteOpenHelper implements
      * Represents the schema of the database. Changes in scheme need not be backwards compatible.
      * When increasing the scheme version, ensure that downgrade_schema.json is updated
      */
-    public static final int SCHEMA_VERSION = 35;
+    public static final int SCHEMA_VERSION = 36;
     private static final String TAG = "DatabaseHelper";
     private static final boolean LOGD = false;
 
@@ -275,16 +277,13 @@ public class DatabaseHelper extends SQLiteOpenHelper implements
                 LauncherDbUtils.updateBackupIcons(mContext, db, /** useDefaultShape */ true);
             }
             // Fall through
-            case 34: {
-                if (newVersion <= 34) return;
-                if (!addIntegerColumn(db, Favorites.ICON_SIZE_DP, 0)) {
-                    break;
-                }
-            }
+            case 34:
             case 35: {
-                // DB Upgraded successfully
-                return;
+                // Matrixx and upstream introduced different columns in version 35.
+                addWorkspaceColumns(db);
             }
+            case 36:
+                return;
         }
 
         // DB was not upgraded
@@ -451,15 +450,25 @@ public class DatabaseHelper extends SQLiteOpenHelper implements
         return true;
     }
 
-    private boolean addTextColumn(SQLiteDatabase db, String columnName) {
-        try (SQLiteTransaction t = new SQLiteTransaction(db)) {
-            db.execSQL("ALTER TABLE favorites ADD COLUMN " + columnName + " TEXT;");
-            t.commit();
-        } catch (SQLException ex) {
-            Log.e(TAG, ex.getMessage(), ex);
-            return false;
+    private static void addWorkspaceColumns(SQLiteDatabase db) {
+        try (Cursor columns = db.rawQuery("PRAGMA table_info(favorites)", null)) {
+            int nameIndex = columns.getColumnIndexOrThrow("name");
+            Set<String> existing = new HashSet<>();
+            while (columns.moveToNext()) {
+                existing.add(columns.getString(nameIndex));
+            }
+            if (!existing.contains(Favorites.ICON_SIZE_DP)) {
+                db.execSQL("ALTER TABLE favorites ADD COLUMN " + Favorites.ICON_SIZE_DP
+                        + " INTEGER NOT NULL DEFAULT 0");
+            }
+            if (!existing.contains(Favorites.FOLDER_STYLE)) {
+                db.execSQL("ALTER TABLE favorites ADD COLUMN " + Favorites.FOLDER_STYLE
+                        + " INTEGER NOT NULL DEFAULT 0");
+            }
+            if (!existing.contains(Favorites.COVER_TEXT)) {
+                db.execSQL("ALTER TABLE favorites ADD COLUMN " + Favorites.COVER_TEXT + " TEXT");
+            }
         }
-        return true;
     }
 
     // Generates a new ID to use for an object in your database. This method should be only
