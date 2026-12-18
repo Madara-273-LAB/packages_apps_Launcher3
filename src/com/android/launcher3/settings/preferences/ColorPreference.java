@@ -232,6 +232,9 @@ public class ColorPreference extends Preference {
             .setPositiveButton(android.R.string.ok, (dialog, which) -> {
                 mColor = currentColor[0];
                 persistInt(mColor);
+                if (getOnPreferenceChangeListener() != null) {
+                    getOnPreferenceChangeListener().onPreferenceChange(this, mColor);
+                }
                 updatePreview(mPreviewView, mColor);
             })
             .setNegativeButton(android.R.string.cancel, null)

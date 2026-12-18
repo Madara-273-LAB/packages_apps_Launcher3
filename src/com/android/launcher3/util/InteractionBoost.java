@@ -16,7 +16,7 @@ import android.util.Log;
 import android.util.Singleton;
 import android.view.View;
 
-import com.android.internal.util.lunaris.Luminous;
+import com.android.internal.util.matrixx.Luminous;
 
 public final class InteractionBoost {
     private static final String TAG = "InteractionBoost";

@@ -31,6 +31,12 @@ java_defaults {
     ],
 }
 
+android_library_import {
+    name: "lib-emoji2-emojipicker",
+    aars: ["libs/emoji2-emojipicker-1.6.0.aar"],
+    sdk_version: "current",
+}
+
 // Common source files used to build launcher (java and kotlin)
 // All sources are split so they can be reused in many other libraries/apps in other folders
 
@@ -479,6 +485,7 @@ android_library {
         "org.lineageos.platform",
         "chaldea.seraphixgoogle",
         "androidx.emoji2_emoji2",
+        "lib-emoji2-emojipicker",
     ],
     manifest: "AndroidManifest-common.xml",
     sdk_version: "current",

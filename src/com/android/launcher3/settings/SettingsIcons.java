@@ -33,6 +33,7 @@ import android.text.TextUtils;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
+import androidx.preference.ListPreference;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceGroup;
 import androidx.preference.PreferenceScreen;
@@ -44,6 +45,9 @@ import com.android.launcher3.LauncherFiles;
 import com.android.launcher3.LauncherPrefs;
 import com.android.launcher3.R;
 import com.android.launcher3.customization.IconDatabase;
+import com.android.launcher3.icons.ThemedIconSettings;
+import com.android.launcher3.settings.preferences.ColorPreference;
+import com.android.launcher3.settings.preferences.CustomSeekBarPreference;
 import com.android.launcher3.icons.pack.IconPackSettingsActivity;
 import com.android.launcher3.shapes.IconShapeSettingsActivity;
 import com.android.launcher3.shapes.ShapeTarget;
@@ -69,6 +73,22 @@ public class SettingsIcons extends ComposeSettingsActivity {
 
     private static final int DELAY_HIGHLIGHT_DURATION_MILLIS = 600;
     public static final String SAVE_HIGHLIGHTED_KEY = "android:preference_highlighted";
+
+    private static final String KEY_THEMED_ICONS = ThemedIconSettings.KEY_THEMED_ICONS;
+    private static final String KEY_THEMED_ICON_SCALE = ThemedIconSettings.KEY_ICON_SCALE;
+    private static final String KEY_THEMED_ICON_COLOR_PRESET = ThemedIconSettings.KEY_COLOR_PRESET;
+    private static final String KEY_THEMED_ICON_BACKGROUND = ThemedIconSettings.KEY_BACKGROUND_COLOR;
+    private static final String KEY_THEMED_ICON_FOREGROUND = ThemedIconSettings.KEY_FOREGROUND_COLOR;
+
+    private ContentObserver mThemedIconSettingsObserver;
+
+    private static final String[] THEMED_ICON_SECURE_KEYS = {
+            ThemedIconSettings.KEY_THEMED_ICONS,
+            ThemedIconSettings.KEY_ICON_SCALE,
+            ThemedIconSettings.KEY_COLOR_PRESET,
+            ThemedIconSettings.KEY_BACKGROUND_COLOR,
+            ThemedIconSettings.KEY_FOREGROUND_COLOR,
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -131,6 +151,9 @@ public class SettingsIcons extends ComposeSettingsActivity {
 
         private ReloadingListPreference mIconPackPref;
 
+        private ColorPreference mBackgroundColorPref;
+        private ColorPreference mForegroundColorPref;
+
         @Override
         public void onCreate(@Nullable Bundle savedInstanceState) {
             super.onCreate(savedInstanceState);
@@ -156,12 +179,7 @@ public class SettingsIcons extends ComposeSettingsActivity {
 
         private void updatePreferences() {
             PreferenceScreen screen = getPreferenceScreen();
-            for (int i = screen.getPreferenceCount() - 1; i >= 0; i--) {
-                Preference preference = screen.getPreference(i);
-                if (!initPreference(preference)) {
-                    screen.removePreference(preference);
-                }
-            }
+            initPreferencesRecursively(screen);
 
             if (getActivity() != null && !TextUtils.isEmpty(getPreferenceScreen().getTitle())) {
                 getActivity().setTitle(getPreferenceScreen().getTitle());

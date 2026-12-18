@@ -35,8 +35,8 @@ import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.uioverrides.QuickstepLauncher;
 import com.android.quickstep.SystemUiProxy;
 
-public final class LunarisBarAnimation {
-    private LunarisBarAnimation() {}
+public final class DynamicBarAnimation {
+    private DynamicBarAnimation() {}
 
     @Nullable
     public static RectF getTarget(QuickstepLauncher launcher, RemoteAnimationTarget target) {
@@ -84,7 +84,7 @@ public final class LunarisBarAnimation {
     @Nullable
     private static Rect queryTarget(Context context, RemoteAnimationTarget target, Display display,
             ComponentName activity) {
-        return SystemUiProxy.INSTANCE.get(context).getLunarisBarTarget(
+        return SystemUiProxy.INSTANCE.get(context).getDynamicBarTarget(
                 activity.getPackageName(), target.taskInfo.userId, display.getDisplayId(),
                 display.getRotation());
     }

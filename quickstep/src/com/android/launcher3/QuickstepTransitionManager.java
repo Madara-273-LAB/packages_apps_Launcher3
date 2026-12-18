@@ -167,7 +167,7 @@ import com.android.quickstep.util.AppAnimationSpeed;
 import com.android.quickstep.util.BackAnimState;
 import com.android.quickstep.util.CrossDisplayMoveTransition;
 import com.android.quickstep.util.FolderCoverCloseAnimation;
-import com.android.quickstep.util.LunarisBarAnimation;
+import com.android.quickstep.util.DynamicBarAnimation;
 import com.android.quickstep.util.MultiValueUpdateListener;
 import com.android.quickstep.util.RectFSpringAnim;
 import com.android.quickstep.util.RectFSpringAnim.DefaultSpringConfig;
@@ -1923,14 +1923,14 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
                 @Override
                 protected float getWindowAlpha(float progress) {
                     return cover != null ? cover.getWindowAlpha(progress)
-                            : LunarisBarAnimation.getWindowAlpha(progress);
+                            : DynamicBarAnimation.getWindowAlpha(progress);
                 }
 
                 @Override
                 public float getCornerRadius(float progress) {
                     return cover != null
                             ? cover.getWindowCornerRadius(startWindowCornerRadius, progress)
-                            : LunarisBarAnimation.getCornerRadius(
+                            : DynamicBarAnimation.getCornerRadius(
                                     startWindowCornerRadius, islandTarget.height() / 2f, progress);
                 }
             });
@@ -2128,7 +2128,7 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
                 }
                 closingTarget = target;
             }
-            islandTarget = LunarisBarAnimation.getTarget(mLauncher, closingTarget);
+            islandTarget = DynamicBarAnimation.getTarget(mLauncher, closingTarget);
         }
         View launcherView = islandTarget == null ? findLauncherView(appTargets) : null;
         if (islandTarget == null && launcherView != null

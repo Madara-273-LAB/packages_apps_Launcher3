@@ -56,7 +56,7 @@ import com.android.quickstep.util.ActiveGestureLog;
 import com.android.quickstep.util.AppAnimationSpeed;
 import com.android.quickstep.util.FolderCoverCloseAnimation;
 import com.android.quickstep.orientation.RecentsPagedOrientationHandler;
-import com.android.quickstep.util.LunarisBarAnimation;
+import com.android.quickstep.util.DynamicBarAnimation;
 import com.android.quickstep.util.RectFSpringAnim;
 import com.android.quickstep.util.ScalingWorkspaceRevealAnim;
 import com.android.quickstep.util.TaskViewSimulator;
@@ -133,7 +133,7 @@ public class LauncherSwipeHandlerV2 extends AbsSwipeUpHandler<
                 && getOrientationHandler() == RecentsPagedOrientationHandler.PORTRAIT
                 && !DesktopVisibilityController.INSTANCE.get(mContainer)
                         .isInDesktopModeAndNotInOverview(mContainer.getDisplayId())
-                ? LunarisBarAnimation.getTarget(mContainer, runningTaskTarget) : null;
+                ? DynamicBarAnimation.getTarget(mContainer, runningTaskTarget) : null;
         if (islandTarget != null) {
             float startRadius = mRemoteTargetHandles[0].getTaskViewSimulator().getScaledCornerRadius();
             float endRadius = islandTarget.height() / 2f;
@@ -155,12 +155,12 @@ public class LauncherSwipeHandlerV2 extends AbsSwipeUpHandler<
 
                 @Override
                 protected float getWindowCornerRadius(float progress) {
-                    return LunarisBarAnimation.getCornerRadius(startRadius, endRadius, progress);
+                    return DynamicBarAnimation.getCornerRadius(startRadius, endRadius, progress);
                 }
 
                 @Override
                 protected float getWindowAlpha(float progress) {
-                    return LunarisBarAnimation.getWindowAlpha(progress);
+                    return DynamicBarAnimation.getWindowAlpha(progress);
                 }
             };
         }

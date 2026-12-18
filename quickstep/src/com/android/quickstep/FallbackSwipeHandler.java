@@ -69,7 +69,7 @@ import com.android.quickstep.fallback.FallbackRecentsView;
 import com.android.quickstep.fallback.RecentsState;
 import com.android.quickstep.orientation.RecentsPagedOrientationHandler;
 import com.android.quickstep.util.ActiveGestureLog;
-import com.android.quickstep.util.LunarisBarAnimation;
+import com.android.quickstep.util.DynamicBarAnimation;
 import com.android.quickstep.util.RectFSpringAnim;
 import com.android.quickstep.util.SurfaceTransaction.SurfaceProperties;
 import com.android.quickstep.util.TransformParams;
@@ -165,7 +165,7 @@ public class FallbackSwipeHandler extends
                 && !mIsSwipeForSplit && !mIsSwipingPipToHome
                 && targetTaskView == null && mRemoteTargetHandles.length == 1
                 && getOrientationHandler() == RecentsPagedOrientationHandler.PORTRAIT
-                ? LunarisBarAnimation.getTarget(mContext,
+                ? DynamicBarAnimation.getTarget(mContext,
                         mContainer != null ? mContainer.getDragLayer() : null, mDp, runningTaskTarget)
                 : null;
         mActiveAnimationFactory = new FallbackHomeAnimationFactory(duration, islandTarget);
@@ -333,14 +333,14 @@ public class FallbackSwipeHandler extends
         @Override
         protected float getWindowCornerRadius(float progress) {
             return mIslandTarget != null
-                    ? LunarisBarAnimation.getCornerRadius(
+                    ? DynamicBarAnimation.getCornerRadius(
                             mIslandStartRadius, mIslandTarget.height() / 2f, progress)
                     : super.getWindowCornerRadius(progress);
         }
 
         @Override
         protected float getWindowAlpha(float progress) {
-            return mIslandTarget != null ? LunarisBarAnimation.getWindowAlpha(progress)
+            return mIslandTarget != null ? DynamicBarAnimation.getWindowAlpha(progress)
                     : super.getWindowAlpha(progress);
         }
 
