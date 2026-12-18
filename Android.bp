@@ -479,7 +479,6 @@ android_library {
         "org.lineageos.platform",
         "chaldea.seraphixgoogle",
         "androidx.emoji2_emoji2",
-        "lib-emoji2-emojipicker",
     ],
     manifest: "AndroidManifest-common.xml",
     sdk_version: "current",
