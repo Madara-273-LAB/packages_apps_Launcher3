@@ -93,9 +93,6 @@ import androidx.annotation.VisibleForTesting;
 import androidx.core.graphics.ColorUtils;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 
-import com.android.launcher3.InvariantDeviceProfile;
-import com.android.launcher3.LauncherAppState;
-import com.android.launcher3.LauncherSettings;
 import com.android.launcher3.accessibility.BaseAccessibilityDelegate;
 import com.android.launcher3.celllayout.CellLayoutLayoutParams;
 import com.android.launcher3.dot.DotInfo;
@@ -449,8 +446,6 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
 
         mLineIndicatorColor = Color.TRANSPARENT;
         mLineIndicatorWidth = 0;
-        mIconSizeDesktop = 0;
-        mHighResEnlargeLoaded = false;
 
         setTag(null);
         mIsAppNameHidden = false;
@@ -2220,10 +2215,6 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
                 }
             }
         }
-        if (isEnlarge) {
-            setText(null);
-            setTextVisibility(false);
-        }
         super.onMeasure(widthMeasureSpec, heightMeasureSpec);
     }
 
@@ -2558,10 +2549,8 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
         // same as before.
         mDisableRelayout = mIcon != null;
 
-        final int iconSize = getCustomIconSize();
-
-        if (icon.getBounds().width() != iconSize || icon.getBounds().height() != iconSize) {
-            icon.setBounds(0, 0, iconSize, iconSize);
+        if (icon.getBounds().width() != mIconSize || icon.getBounds().height() != mIconSize) {
+            icon.setBounds(0, 0, mIconSize, mIconSize);
         }
 
         updateIcon(icon);
@@ -2631,7 +2620,7 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
     }
 
     public int getIconSize() {
-        return getCustomIconSize();
+        return mIconSize;
     }
 
     public boolean isDisplaySearchResult() {
@@ -2740,58 +2729,5 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
      */
     public boolean canShowLongPressPopup() {
         return getTag() instanceof ItemInfo && ShortcutUtil.supportsShortcuts((ItemInfo) getTag());
-    }
-
-    private void resizeIconIfNeeded(int iconSize) {
-        if (mIcon != null && mIcon.getBounds().width() != iconSize) {
-            mIcon.setBounds(0, 0, iconSize, iconSize);
-            updateIcon(mIcon);
-        }
-    }
-
-    private void maybeLoadHighResIcon(ItemInfo info, int targetSize) {
-        if (mHighResEnlargeLoaded) return;
-        if (mIcon == null || mIcon.getIntrinsicWidth() >= targetSize) return;
-        if (info.itemType != LauncherSettings.Favorites.ITEM_TYPE_APPLICATION) return;
-        mHighResEnlargeLoaded = true;
-
-        MODEL_EXECUTOR.execute(() -> {
-            try {
-                LauncherApps la = getContext().getSystemService(LauncherApps.class);
-                if (la == null || info.getIntent() == null) return;
-                LauncherActivityInfo lai = la.resolveActivity(info.getIntent(), info.user);
-                if (lai == null) return;
-
-                LauncherAppState app = LauncherAppState.getInstance(getContext());
-                InvariantDeviceProfile idp = app.getInvariantDeviceProfile();
-                int enlargedDpi = (int) (idp.fillResIconDpi
-                        * ((float) targetSize / idp.iconBitmapSize));
-
-                Drawable fullResIcon =
-                        app.getIconProvider().getIcon(lai.getActivityInfo(), enlargedDpi);
-                if (fullResIcon == null) return;
-
-                ThemeManager themeManager = ThemeManager.INSTANCE.get(getContext());
-                BaseIconFactory factory = new BaseIconFactory(
-                        getContext(), enlargedDpi, targetSize,
-                        Flags.enableLauncherIconShapes(), themeManager.getThemeController());
-                BitmapInfo bitmapInfo = factory.createBadgedIconBitmap(fullResIcon);
-                factory.close();
-
-                post(() -> {
-                    if (getTag() != info) return;
-                    FastBitmapDrawable newIcon =
-                            bitmapInfo.newIcon(getContext(), FLAG_THEMED);
-                    newIcon.setBounds(0, 0, targetSize, targetSize);
-                    updateIcon(newIcon);
-                    mIcon = newIcon;
-                });
-            } catch (Exception ignored) {
-            }
-        });
-    }
-
-    private int getCustomIconSize() {
-        return mIconSizeDesktop > 0 ? mIconSizeDesktop : mIconSize;
     }
 }

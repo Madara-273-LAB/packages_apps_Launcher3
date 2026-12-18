@@ -50,6 +50,7 @@ import androidx.core.graphics.ColorUtils;
 
 import com.android.launcher3.BubbleTextView;
 import com.android.launcher3.DeviceProfile;
+import com.android.launcher3.LauncherSettings;
 import com.android.launcher3.LauncherAppState;
 import com.android.launcher3.R;
 import com.android.launcher3.Utilities;
@@ -870,8 +871,8 @@ public class PreviewItemManager {
             return false;
         }
 
-        int left = Math.round(mIcon.mBackground.basePreviewOffsetX + params.transX);
-        int top = Math.round(mIcon.mBackground.basePreviewOffsetY + params.transY);
+        int left = Math.round(mIcon.mBackground.getOffsetX() + params.transX);
+        int top = Math.round(mIcon.mBackground.getOffsetY() + params.transY);
         int size = Math.round(mIntrinsicIconSize * params.scale);
         outBounds.set(left, top, left + size, top + size);
         return size > 0;

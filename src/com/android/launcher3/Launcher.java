@@ -1650,17 +1650,7 @@ public class Launcher extends StatefulActivity<LauncherState>
         }
     }
 
-    private final ScreenOnListener mScreenOnListener = new ScreenOnListener() {
-        @Override
-        public void onScreenOnChanged(boolean isOn) {
-            Launcher.this.onScreenOnChanged(isOn);
-        }
-
-        @Override
-        public void onUserPresent() {
-            Launcher.this.onUserPresent();
-        }
-    };
+    private final ScreenOnListener mScreenOnListener = this::onScreenOnChanged;
 
     @Override
     public void onAttachedToWindow() {

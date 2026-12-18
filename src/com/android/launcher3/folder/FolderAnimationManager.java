@@ -44,7 +44,6 @@ import androidx.annotation.NonNull;
 import androidx.core.graphics.ColorUtils;
 
 import com.android.launcher3.BubbleTextView;
-import com.android.launcher3.LauncherSettings;
 import com.android.launcher3.CellLayout;
 import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.R;
@@ -261,14 +260,6 @@ public class FolderAnimationManager implements FolderAnimationCreator {
         play(a, getAnimator(mFolder, View.TRANSLATION_Y, yDistance, 0f));
         play(a, getAnimator(mFolder.mContent, SCALE_PROPERTY, initialScale, finalScale));
         play(a, getAnimator(mFolder.mFooter, SCALE_PROPERTY, initialScale, finalScale));
-        mFolder.mContent.setAlpha(1f);
-        mFolder.mFooter.setAlpha(1f);
-        if (isEnlargedIcon) {
-            mFolder.mContent.setAlpha(mIsOpening ? 0f : 1f);
-            mFolder.mFooter.setAlpha(mIsOpening ? 0f : 1f);
-            play(a, getAnimator(mFolder.mContent, View.ALPHA, 0f, 1f));
-            play(a, getAnimator(mFolder.mFooter, View.ALPHA, 0f, 1f));
-        }
 
         if (hasThumbnail) {
             float startAlpha = isOpening ? 0f : mFolder.getAlpha();
@@ -381,10 +372,8 @@ public class FolderAnimationManager implements FolderAnimationCreator {
                 }
                 mFolder.mContent.setScaleX(1f);
                 mFolder.mContent.setScaleY(1f);
-                mFolder.mContent.setAlpha(1f);
                 mFolder.mFooter.setScaleX(1f);
                 mFolder.mFooter.setScaleY(1f);
-                mFolder.mFooter.setAlpha(1f);
                 mFolder.mFooter.setTranslationX(0f);
                 mFolder.getFolderName().setAlpha(1f);
 
@@ -610,7 +599,7 @@ public class FolderAnimationManager implements FolderAnimationCreator {
     }
 
     private boolean isLargeFolder() {
-        return mFolder.getItemCount() > mFolderIcon.getMaxPreviewItems();
+        return mFolder.getItemCount() > MAX_NUM_ITEMS_IN_PREVIEW;
     }
 
     private Interpolator getPreviewItemInterpolator() {

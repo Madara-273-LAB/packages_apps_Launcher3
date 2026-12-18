@@ -78,7 +78,6 @@ import com.android.launcher3.popup.SystemShortcut;
 import com.android.launcher3.R;
 import com.android.launcher3.Reorderable;
 import com.android.launcher3.Utilities;
-import com.android.launcher3.util.BlurBackgroundHelper;
 import com.android.launcher3.Workspace;
 import com.android.launcher3.allapps.ActivityAllAppsContainerView;
 import com.android.launcher3.celllayout.CellLayoutLayoutParams;
@@ -115,6 +114,7 @@ import com.android.launcher3.widget.PendingAddShortcutInfo;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
@@ -160,7 +160,6 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
         }
     };
 
-    private BlurBackgroundHelper mBlurBackgroundHelper;
 
     FolderGridOrganizer mPreviewVerifier;
     final ClippedFolderIconLayoutRule mPreviewLayoutRule;
@@ -197,8 +196,6 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
     private Animator mDotScaleAnim;
 
     private Rect mTouchArea = new Rect();
-    private float mLastTouchX;
-    private float mLastTouchY;
 
     @Nullable
     private FolderPreviewLayout.ItemPlacement mPressedPreviewItem;
@@ -229,7 +226,6 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
     private PopupController mPopupController;
 
     private final Paint mCoverTextPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    @Nullable private ItemInfo mPreviewItemForAnimation;
 
     private static final Property<FolderIcon, Float> DOT_SCALE_PROPERTY
             = new Property<FolderIcon, Float>(Float.TYPE, "dotScale") {
@@ -405,8 +401,6 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
         icon.mActivity = activity;
         icon.mDotRenderer = grid.mDotRendererWorkSpace;
 
-        icon.mBlurBackgroundHelper = activity.getActivityComponent().getBlurBackgroundHelper();
-        icon.mBackground.setBlurBackgroundHelper(icon.mBlurBackgroundHelper);
 
         icon.updateDotInfo();
         icon.setContentDescription(icon.getAccessiblityTitle(folderInfo.title));
@@ -1146,18 +1140,6 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
 
     @Override
     public void setIconVisible(boolean visible) {
-        if (mPreviewItemForAnimation != null) {
-            boolean handled =
-                    mPreviewItemManager.setItemHidden(mPreviewItemForAnimation, !visible);
-            mBackgroundIsVisible = true;
-            if (visible || !handled) {
-                mPreviewItemForAnimation = null;
-                invalidate();
-            }
-            if (handled) {
-                return;
-            }
-        }
         mBackgroundIsVisible = visible;
         if (visible) {
             mThumbnailAnimationAlpha = 0;
@@ -1660,34 +1642,6 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
 
         // Keep receiving the rest of the events
         return true;
-    }
-
-    @Override
-    public boolean performClick() {
-        boolean isEnlarged = mInfo != null && mInfo.spanX == 2 && mInfo.spanY == 2;
-        if (isEnlarged) {
-            ItemInfo hitItem = mPreviewItemManager.getItemAtPosition(mLastTouchX, mLastTouchY);
-            if (hitItem != null && mFolder != null && !mFolder.isOpen() && !mFolder.isDestroyed()) {
-                if (hitItem instanceof WorkspaceItemInfo) {
-                    WorkspaceItemInfo info = (WorkspaceItemInfo) hitItem;
-                    Intent intent = info.getIntent();
-                    if (intent != null) {
-                        setPreviewItemForAnimation(info);
-                        if (mActivity instanceof Launcher launcher
-                                && launcher.supportsAdaptiveIconAnimation(this)
-                                && !info.shouldUseBackgroundAnimation()) {
-                            FloatingIconView.fetchIcon(launcher, this, info, true /* isOpening */);
-                        }
-                        RunnableList result = mActivity.startActivitySafely(this, intent, info);
-                        if (result == null) {
-                            clearPreviewItemForAnimation();
-                        }
-                        return true;
-                    }
-                }
-            }
-        }
-        return super.performClick();
     }
 
     /**

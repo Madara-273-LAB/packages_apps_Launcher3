@@ -29,17 +29,14 @@ import android.graphics.Rect;
 import android.view.View;
 import android.view.View.OnLongClickListener;
 
-import com.android.launcher3.CellLayout;
 import com.android.launcher3.DragSource;
 import com.android.launcher3.DropTarget;
 import com.android.launcher3.Launcher;
-import com.android.launcher3.Workspace;
 import com.android.launcher3.celllayout.CellInfo;
 import com.android.launcher3.config.FeatureFlags;
 import com.android.launcher3.dragndrop.DragController;
 import com.android.launcher3.dragndrop.DragOptions;
 import com.android.launcher3.folder.Folder;
-import com.android.launcher3.folder.FolderIcon;
 import com.android.launcher3.logging.StatsLogManager.StatsLogger;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.PrivateSpaceInstallAppButtonInfo;
@@ -81,27 +78,8 @@ public class ItemLongClickListener {
         if (launcher.getWorkspace().getBatchEditor().startDrag(v)) return true;
 
         launcher.setWaitingForResult(null);
-        beginDrag(v, launcher, info, new DragOptions());
+        beginDrag(v, launcher, (ItemInfo) v.getTag(), new DragOptions());
         return true;
-    }
-
-    private static boolean canEnlargeFolder(Launcher launcher, ItemInfo info) {
-        Workspace workspace = launcher.getWorkspace();
-        CellLayout layout = workspace.getScreenWithId(info.screenId);
-        if (layout == null) return false;
-
-        int cellX = info.cellX;
-        int cellY = info.cellY;
-        int countX = layout.getCountX();
-        int countY = layout.getCountY();
-
-        if (cellX + 1 >= countX || cellY + 1 >= countY) return false;
-
-        boolean right = layout.isRegionVacant(cellX + 1, cellY, 1, 1);
-        boolean bottom = layout.isRegionVacant(cellX, cellY + 1, 1, 1);
-        boolean diag = layout.isRegionVacant(cellX + 1, cellY + 1, 1, 1);
-
-        return right && bottom && diag;
     }
 
     public static void beginDrag(View v, Launcher launcher, ItemInfo info,
