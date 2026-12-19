@@ -312,7 +312,9 @@ public abstract class ArrowPopup<T extends Context & ActivityContext>
      * Sets the background color of the child.
      */
     protected void setChildColor(Drawable bg, int color, AnimatorSet animatorSetOut) {
-        color = mBlurBackgroundHelper.getPopupBlurSurfaceColor(color);
+        if (!usesSharedPopupSurface()) {
+            color = getPopupSurfaceColor(color);
+        }
         Drawable surface = getPopupSurfaceDrawable(bg);
         if (surface instanceof GradientDrawable) {
             GradientDrawable gd = (GradientDrawable) surface.mutate();
@@ -325,6 +327,14 @@ public abstract class ArrowPopup<T extends Context & ActivityContext>
         }
     }
 
+    protected boolean usesSharedPopupSurface() {
+        return false;
+    }
+
+    protected int getPopupSurfaceColor(int color) {
+        return mBlurBackgroundHelper.getPopupBlurSurfaceColor(color);
+    }
+
     private Drawable getPopupSurfaceDrawable(Drawable bg) {
         if (bg instanceof LayerDrawable layer && layer.getNumberOfLayers() > 1) {
             return layer.getDrawable(layer.getNumberOfLayers() - 1);
@@ -333,7 +343,11 @@ public abstract class ArrowPopup<T extends Context & ActivityContext>
     }
 
     private void applyPopupBlurToHierarchy() {
-        applyPopupBlurToHierarchy(this, null);
+        if (usesSharedPopupSurface()) {
+            mBlurBackgroundHelper.applyPopupBlurBackground(this);
+        } else {
+            applyPopupBlurToHierarchy(this, null);
+        }
     }
 
     private void applyPopupBlurToHierarchy(View view, View parent) {

@@ -2881,8 +2881,7 @@ public class Launcher extends StatefulActivity<LauncherState>
      * Shows the default options popup
      */
     public void showDefaultOptions(float x, float y) {
-        OptionsPopupView.show(this, getPopupTarget(x, y), OptionsPopupView.getOptions(this),
-                false);
+        OptionsPopupView.showWorkspaceOptions(this, getPopupTarget(x, y));
     }
 
     @Override

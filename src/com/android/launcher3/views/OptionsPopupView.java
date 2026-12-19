@@ -26,9 +26,12 @@ import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCH
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.Outline;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.text.TextUtils;
 import android.util.ArrayMap;
 import android.util.AttributeSet;
@@ -38,10 +41,12 @@ import android.view.View;
 import android.view.View.OnClickListener;
 import android.view.View.OnLongClickListener;
 import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
 import android.widget.Toast;
 
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.ColorUtils;
 
 import com.android.launcher3.Launcher;
 import com.android.launcher3.LauncherPrefs;
@@ -77,10 +82,12 @@ public class OptionsPopupView<T extends Context & ActivityContext> extends Arrow
             "com.android.wallpaper.LAUNCH_SOURCE";
     private static final String DEFAULT_WP_PKG = "com.android.wallpaper";
     private static final String GOOGLE_WP_PKG = "com.google.android.apps.wallpaper";
+    private static final int WORKSPACE_ROW_TINT = 0x0A000000;
 
     private final ArrayMap<View, OptionItem> mItemMap = new ArrayMap<>();
     private RectF mTargetRect;
     private boolean mShouldAddArrow;
+    private boolean mUseWorkspaceFrame;
 
     public OptionsPopupView(Context context, AttributeSet attrs) {
         this(context, attrs, 0);
@@ -152,7 +159,44 @@ public class OptionsPopupView<T extends Context & ActivityContext> extends Arrow
 
     @Override
     public void assignMarginsAndBackgrounds(ViewGroup viewGroup) {
-        assignMarginsAndBackgrounds(viewGroup, mColors[0]);
+        assignMarginsAndBackgrounds(viewGroup, mUseWorkspaceFrame ? WORKSPACE_ROW_TINT : mColors[0]);
+    }
+
+    @Override
+    protected boolean usesSharedPopupSurface() {
+        return mUseWorkspaceFrame;
+    }
+
+    private void applyWorkspaceFrame() {
+        mUseWorkspaceFrame = true;
+        final Context context = getContext();
+        final int surfaceColor = context.getColor(R.color.materialColorSurfaceContainerHigh);
+        final GradientDrawable surface = new GradientDrawable();
+        surface.setCornerRadius(mOutlineRadius);
+        surface.setColor(getPopupSurfaceColor(surfaceColor));
+        setBackground(surface);
+
+        // Keep the frame visible over the first and last rows, including while they animate.
+        final GradientDrawable frame = new GradientDrawable();
+        frame.setCornerRadius(mOutlineRadius);
+        frame.setColor(Color.TRANSPARENT);
+        frame.setStroke(
+                getResources().getDimensionPixelSize(R.dimen.workspace_options_popup_frame_width),
+                ColorUtils.blendARGB(surfaceColor,
+                        context.getColor(R.color.materialColorPrimary), 0.32f));
+        setForeground(frame);
+        setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), mOutlineRadius);
+            }
+        });
+        setClipToOutline(true);
+        setElevation(mElevation);
+        // Only the shared panel casts a shadow so the gaps keep their surface color.
+        for (int i = 0; i < getChildCount(); i++) {
+            getChildAt(i).setElevation(0f);
+        }
     }
 
     @Override
@@ -180,7 +224,12 @@ public class OptionsPopupView<T extends Context & ActivityContext> extends Arrow
             RectF targetRect,
             List<OptionItem> items,
             boolean shouldAddArrow) {
-        return show(activityContext, targetRect, items, shouldAddArrow, 0 /* width */);
+        return show(activityContext, targetRect, items, shouldAddArrow, false);
+    }
+
+    /** Shows the options opened by touching an empty area of the workspace. */
+    public static void showWorkspaceOptions(Launcher launcher, RectF targetRect) {
+        show(launcher, targetRect, getOptions(launcher), false, true);
     }
 
     @Nullable
@@ -189,14 +238,15 @@ public class OptionsPopupView<T extends Context & ActivityContext> extends Arrow
             RectF targetRect,
             List<OptionItem> items,
             boolean shouldAddArrow,
-            int width) {
+            boolean useWorkspaceFrame) {
         if (activityContext == null) {
             return null;
         }
 
         final Context context = (Context) activityContext;
 
-        var layout = R.layout.longpress_options_menu;
+        int layout = R.layout.longpress_options_menu;
+        int width = 0;
         boolean hasCarousel = LauncherPrefs.WALLPAPER_CAROUSEL.get(context)
                 && items.stream().anyMatch(
                         item -> item.labelRes == R.string.styles_wallpaper_button_text);
@@ -210,9 +260,7 @@ public class OptionsPopupView<T extends Context & ActivityContext> extends Arrow
             }
             if (hasCarousel) {
                 layout = R.layout.wallpaper_options_popup;
-                if (width <= 0) {
-                    width = resolveHomescreenPopupWidth(activityContext, context);
-                }
+                width = resolveHomescreenPopupWidth(activityContext, context);
             }
         }
 
@@ -239,6 +287,9 @@ public class OptionsPopupView<T extends Context & ActivityContext> extends Arrow
             popup.mItemMap.put(view, item);
         }
 
+        if (useWorkspaceFrame) {
+            popup.applyWorkspaceFrame();
+        }
         popup.show();
         return popup;
     }

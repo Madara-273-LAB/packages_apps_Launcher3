@@ -405,6 +405,7 @@
     <dimen name="deep_shortcut_icon_size">35dp</dimen>
     <dimen name="popup_blur_radius">30dp</dimen>
     <dimen name="popup_margin">2dp</dimen>
+    <dimen name="workspace_options_popup_frame_width">0.75dp</dimen>
     <dimen name="popup_single_item_radius">100dp</dimen>
     <dimen name="popup_smaller_radius">4dp</dimen>
     <dimen name="deep_shortcut_drawable_padding">16dp</dimen>

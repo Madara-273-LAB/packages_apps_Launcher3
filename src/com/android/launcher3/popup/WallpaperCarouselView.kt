@@ -45,9 +45,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Wallpaper history previews in the style of Android 17 QPR1 Beta 6: selected item is a landscape
- * rounded rectangle; others are upright round pills. Chips scale up to fill the menu width so the
- * row reaches the right edge.
+ * Wallpaper history with lightly rounded previews. The selected thumbnail is wider, and the
+ * remaining thumbnails resize to fill the menu width.
  *
  * Selecting a chip morphs the row, then reveals the new wallpaper with Pixel's circular wipe from
  * the tapped thumbnail.
@@ -65,8 +64,8 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         resources.getDimensionPixelSize(R.dimen.wallpaper_carousel_selected_width)
     private val selectedHeight =
         resources.getDimensionPixelSize(R.dimen.wallpaper_carousel_selected_height)
-    private val selectedRadius =
-        resources.getDimensionPixelSize(R.dimen.wallpaper_carousel_selected_radius).toFloat()
+    private val previewRadius =
+        resources.getDimension(R.dimen.wallpaper_carousel_preview_radius)
     private val basePillWidth =
         resources.getDimensionPixelSize(R.dimen.wallpaper_carousel_pill_width)
     private val pillHeight = resources.getDimensionPixelSize(R.dimen.wallpaper_carousel_pill_height)
@@ -219,7 +218,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
                     )
                 scaleType = ImageView.ScaleType.CENTER_CROP
                 clipToOutline = true
-                outlineProvider = ChipOutline(if (selected) selectedRadius else width / 2f)
+                outlineProvider = ChipOutline(previewRadius)
                 setImageDrawable(
                     ContextCompat.getDrawable(context, R.drawable.ic_deepshortcut_placeholder)
                 )
@@ -332,16 +331,6 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
             IntArray(childCount) { index ->
                 if (index == toIndex) chipSizes.selectedWidth else chipSizes.pillWidth
             }
-        val fromRadii =
-            FloatArray(childCount) { index ->
-                chipOutline(getChildAt(index) as FrameLayout)?.radius
-                    ?: if (index == fromIndex) selectedRadius else fromWidths[index] / 2f
-            }
-        val toRadii =
-            FloatArray(childCount) { index ->
-                if (index == toIndex) selectedRadius else toWidths[index] / 2f
-            }
-
         animateCheck(fromIndex, toIndex)
 
         selectAnimator?.cancel()
@@ -357,10 +346,6 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
                         chip.layoutParams.width =
                             Utilities.mapRange(t, fromWidths[i].toFloat(), toWidths[i].toFloat())
                                 .roundToInt()
-                        chipOutline(chip)?.let { outline ->
-                            outline.radius = Utilities.mapRange(t, fromRadii[i], toRadii[i])
-                            chip.getChildAt(0)?.invalidateOutline()
-                        }
                     }
                     requestLayout()
                 }
@@ -411,11 +396,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         }
     }
 
-    private fun chipOutline(chip: FrameLayout): ChipOutline? {
-        return (chip.getChildAt(0) as? ImageView)?.outlineProvider as? ChipOutline
-    }
-
-    private class ChipOutline(var radius: Float) : ViewOutlineProvider() {
+    private class ChipOutline(private val radius: Float) : ViewOutlineProvider() {
         override fun getOutline(view: View, outline: Outline) {
             val r = radius.coerceAtMost(minOf(view.width, view.height) / 2f)
             outline.setRoundRect(0, 0, view.width, view.height, r)
