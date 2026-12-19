@@ -110,6 +110,7 @@ import android.os.SystemClock;
 import android.os.SystemProperties;
 import android.os.Trace;
 import android.os.UserHandle;
+import android.provider.Settings;
 import android.text.TextUtils;
 import android.util.AttributeSet;
 import android.util.Log;
@@ -1507,7 +1508,11 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
             SystemUiProxy.INSTANCE.get(this).onSleepEvent(event);
             event.recycle();
         };
-        if (LauncherPrefs.SLEEP_GESTURE_ANIMATION.get(this)) {
+        // A custom effect selected in system settings must reach the display controller.
+        // Otherwise Launcher plays its own effect and reports the animation as complete.
+        final boolean useCustomSystemAnimation = Settings.System.getInt(
+                getContentResolver(), Settings.System.SCREEN_OFF_ANIMATION, 0) > 0;
+        if (!useCustomSystemAnimation && LauncherPrefs.SLEEP_GESTURE_ANIMATION.get(this)) {
             if (mScreenOffAnimator == null) {
                 mScreenOffAnimator = new ScreenOffSuctionAnimator(this);
             }
