@@ -27,9 +27,12 @@ import android.graphics.Shader
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
+import android.provider.Settings
 import android.view.View
 import androidx.core.graphics.ColorUtils
 import com.android.internal.R as InternalR
+import com.android.internal.graphics.drawable.AxBlurCustomization
+import com.android.internal.graphics.drawable.AxBlurRimPainter
 import com.android.internal.graphics.drawable.BackgroundBlurDrawable
 import com.android.launcher3.R
 import com.android.launcher3.dagger.ActivityContextSingleton
@@ -51,8 +54,9 @@ constructor(
 ) : BlurBackgroundHelper() {
 
     private val context = activityContext.asContext()
-
-    private val folderBlurRadius = context.resources.getDimension(R.dimen.folder_blur_radius)
+    private val customization = AxBlurCustomization.getInstance(context)
+    private val rimPainter = AxBlurRimPainter()
+    private val maxDialogBlurRadius = 34f * context.resources.displayMetrics.density
 
     private val popupBlurRadius = context.resources.getDimensionPixelSize(R.dimen.popup_blur_radius)
 
@@ -92,8 +96,9 @@ constructor(
 
     override fun createBottomSheetBlurBackground(background: Drawable, view: View): Drawable? {
         val dragLayer = activityContext.dragLayer
+        val blurSettings = customization.state
         if (
-            !isBlurEnabled() ||
+            !isDialogBlurEnabled() ||
                 !dragLayer.isHardwareAccelerated ||
                 dragLayer.width == 0 ||
                 dragLayer.height == 0 ||
@@ -105,10 +110,11 @@ constructor(
         val surface =
             background.constantState?.newDrawable()?.mutate() as? GradientDrawable ?: return null
         val radii = getBlurCornerRadii(surface, view)
+        val blurRadius = resolveDialogBlurRadius(blurSettings)
         val blurDrawable =
             viewRoot.createBackgroundBlurDrawable()?.apply {
                 setVisible(false, false)
-                setBlurRadius(folderBlurRadius.toInt())
+                setBlurRadius(blurRadius.toInt())
                 radii.applyTo(this)
             } ?: return null
 
@@ -121,10 +127,12 @@ constructor(
             backdrop.endRecording()
         }
         backdrop.setPosition(0, 0, dragLayer.width, dragLayer.height)
-        backdrop.setRenderEffect(
-            RenderEffect.createBlurEffect(folderBlurRadius, folderBlurRadius, Shader.TileMode.CLAMP)
-        )
-        surface.setColor(getBlurSurfaceColor())
+        if (blurRadius > 0f) {
+            backdrop.setRenderEffect(
+                RenderEffect.createBlurEffect(blurRadius, blurRadius, Shader.TileMode.CLAMP)
+            )
+        }
+        surface.setColor(blurSettings.resolveTint(context, getBottomSheetBlurSurfaceColor()))
 
         return object : LayerDrawable(arrayOf(blurDrawable, surface)) {
             private val clipPath = Path()
@@ -163,7 +171,7 @@ constructor(
                     background.draw(canvas)
                     return
                 }
-                if (!isBlurEnabled()) {
+                if (!isDialogBlurEnabled()) {
                     blurDrawable.setVisible(false, false)
                     background.draw(canvas)
                     return
@@ -177,6 +185,29 @@ constructor(
                 canvas.drawRenderNode(backdrop)
                 canvas.restoreToCount(saveCount)
                 surface.draw(canvas)
+                if (blurSettings.rim.enabled) {
+                    rimPainter.draw(
+                        canvas,
+                        blurSettings.rim,
+                        context.resources.displayMetrics.density,
+                        bounds.left.toFloat(),
+                        bounds.top.toFloat(),
+                        bounds.right.toFloat(),
+                        bounds.bottom.toFloat(),
+                        0f,
+                        floatArrayOf(
+                            radii.topLeft,
+                            radii.topLeft,
+                            radii.topRight,
+                            radii.topRight,
+                            radii.bottomRight,
+                            radii.bottomRight,
+                            radii.bottomLeft,
+                            radii.bottomLeft,
+                        ),
+                        255,
+                    )
+                }
             }
 
             override fun setVisible(visible: Boolean, restart: Boolean): Boolean {
@@ -261,6 +292,29 @@ constructor(
         return getBlurSurfaceColor()
     }
 
+    private fun isDialogBlurEnabled(): Boolean =
+        isBlurEnabled() &&
+            Settings.System.getInt(
+                context.contentResolver,
+                Settings.System.DIALOG_BLUR_ENABLED,
+                1,
+            ) != 0
+
+    private fun resolveDialogBlurRadius(state: AxBlurCustomization.State): Float {
+        val defaultRadius = maxDialogBlurRadius
+        val storedRadius = Settings.Secure.getFloat(
+            context.contentResolver,
+            "system_blur_radius",
+            defaultRadius,
+        )
+        val baseRadius = if (storedRadius.isFinite()) {
+            storedRadius.coerceIn(0f, maxDialogBlurRadius)
+        } else {
+            defaultRadius
+        }
+        return state.resolveRadius(context, baseRadius)
+    }
+
     private fun getBlurSurfaceColor(): Int {
         val color =
             try {
@@ -273,5 +327,10 @@ constructor(
         } else {
             ColorUtils.setAlphaComponent(color, (0.60f * 255).toInt())
         }
+    }
+
+    private fun getBottomSheetBlurSurfaceColor(): Int {
+        val color = getBlurSurfaceColor()
+        return ColorUtils.setAlphaComponent(color, maxOf(Color.alpha(color), 0xCC))
     }
 }
