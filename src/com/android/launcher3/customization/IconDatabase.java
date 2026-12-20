@@ -18,10 +18,22 @@ public class IconDatabase {
     public static final String VALUE_DEFAULT = "";
     public static final String VALUE_THEMED = "@themed";
     public static final String VALUE_GLOBAL = "@global";
+    private static final String DEFAULT_ICON_PACK_PACKAGE = "website.leifs.delta.foss";
     private static final String DRAWABLE_SEPARATOR = "::";
 
     public static String getGlobal(Context context) {
-        return LauncherPrefs.getPrefs(context).getString(KEY_ICON_PACK, VALUE_DEFAULT);
+        final String selection = LauncherPrefs.getPrefs(context).getString(KEY_ICON_PACK, null);
+        if (selection != null) {
+            return selection;
+        }
+
+        try {
+            final ApplicationInfo pack =
+                    context.getPackageManager().getApplicationInfo(DEFAULT_ICON_PACK_PACKAGE, 0);
+            return pack.enabled ? DEFAULT_ICON_PACK_PACKAGE : VALUE_DEFAULT;
+        } catch (PackageManager.NameNotFoundException e) {
+            return VALUE_DEFAULT;
+        }
     }
 
     public static String getGlobalLabel(Context context) {
