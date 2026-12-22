@@ -56,6 +56,7 @@ import com.android.launcher3.Utilities;
 import com.android.launcher3.apppairs.AppPairIcon;
 import com.android.launcher3.apppairs.AppPairIconDrawingParams;
 import com.android.launcher3.apppairs.AppPairIconGraphic;
+import com.android.launcher3.customization.IconSurface;
 import com.android.launcher3.model.data.AppPairInfo;
 import com.android.launcher3.model.data.FolderInfo;
 import com.android.launcher3.model.data.ItemInfo;
@@ -1345,7 +1346,8 @@ public class PreviewItemManager {
 
         // Verify high res
         if (item instanceof ItemInfoWithIcon info
-                && info.getMatchingLookupFlag().isVisuallyLessThan(DESKTOP_ICON_FLAG)) {
+                && (info.getMatchingLookupFlag().isVisuallyLessThan(DESKTOP_ICON_FLAG)
+                || !IconSurface.forItem(info).isIconLoadedFor(mContext, info))) {
             if (loadHighResIcon) {
                 LauncherAppState.getInstance(mContext).getIconCache().updateIconInBackground(
                         newInfo -> {
