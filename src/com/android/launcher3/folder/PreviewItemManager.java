@@ -24,7 +24,6 @@ import static com.android.launcher3.folder.ClippedFolderIconLayoutRule.EXIT_INDE
 import static com.android.launcher3.folder.ClippedFolderIconLayoutRule.MAX_NUM_ITEMS_IN_PREVIEW;
 import static com.android.launcher3.folder.FolderIcon.DROP_IN_ANIMATION_DURATION;
 import static com.android.launcher3.graphics.PreloadIconDelegate.newPendingIcon;
-import static com.android.launcher3.icons.BitmapInfo.FLAG_THEMED;
 
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
@@ -752,7 +751,8 @@ public class PreviewItemManager {
             ItemInfo item = items.get(itemIdx);
             Drawable icon = null;
             if (item instanceof ItemInfoWithIcon) {
-                icon = ((ItemInfoWithIcon) item).newIcon(mContext, FLAG_THEMED);
+                icon = ((ItemInfoWithIcon) item).newIcon(mContext,
+                        mIcon.getIconSurface().getThemeFlag(mContext));
             }
 
             if (icon == null) {
@@ -1306,13 +1306,14 @@ public class PreviewItemManager {
     }
 
     public @Nullable Drawable createDrawableForItem(ItemInfo item) {
+        int themeFlag = mIcon.getIconSurface().getThemeFlag(mContext);
         if (item instanceof WorkspaceItemInfo wii) {
             if (wii.shouldShowPendingIcon()) {
-                Drawable drawable = newPendingIcon(wii, mContext, FLAG_THEMED);
+                Drawable drawable = newPendingIcon(wii, mContext, themeFlag);
                 drawable.setBounds(0, 0, mIconSize, mIconSize);
                 return drawable;
             } else {
-                Drawable drawable = wii.newIcon(mContext, FLAG_THEMED);
+                Drawable drawable = wii.newIcon(mContext, themeFlag);
                 drawable.setBounds(0, 0, mIconSize, mIconSize);
                 return drawable;
             }
@@ -1323,8 +1324,7 @@ public class PreviewItemManager {
             drawable.setBounds(0, 0, mIconSize, mIconSize);
             return drawable;
         } else if (item instanceof ItemInfoWithIcon withIcon) {
-            Drawable drawable = withIcon.newIcon(mContext,
-                    ThemeManager.INSTANCE.get(mContext).isIconThemeEnabled() ? FLAG_THEMED : 0);
+            Drawable drawable = withIcon.newIcon(mContext, themeFlag);
             drawable.setBounds(0, 0, mIconSize, mIconSize);
             return drawable;
         }
