@@ -77,6 +77,7 @@ import com.android.launcher3.popup.PopupContainerWithArrow;
 import com.android.launcher3.popup.SystemShortcut;
 import com.android.launcher3.R;
 import com.android.launcher3.Reorderable;
+import com.android.launcher3.ShortcutAndWidgetContainer;
 import com.android.launcher3.Utilities;
 import com.android.launcher3.Workspace;
 import com.android.launcher3.allapps.ActivityAllAppsContainerView;
@@ -779,6 +780,8 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
         @Nullable
         private ItemInfo mPreviewItem;
         private boolean mIsAppCloseSource;
+        @Nullable
+        private ItemInfo mLandingItem;
 
         PreviewItemLaunchSource(Context context) {
             super(context);
@@ -861,6 +864,25 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
         void prepareForAppClose(ItemInfo item, RectF bounds, boolean hidePreviewItem) {
             prepare(item, bounds, hidePreviewItem);
             mIsAppCloseSource = true;
+            mLandingItem = hidePreviewItem ? item : null;
+        }
+
+        @Override
+        public boolean supportsLandingImpact() {
+            return mLandingItem != null && mPreviewItemManager.hasPreviewItem(mLandingItem)
+                    && FolderIcon.this.getParent() instanceof ShortcutAndWidgetContainer container
+                    && container.supportsLandingImpact();
+        }
+
+        @Override
+        public void playLandingImpact(float dx, float dy, float speedPxPerMs,
+                float durationScale) {
+            if (supportsLandingImpact() && canLaunchPreviewItems()
+                    && FolderIcon.this.isShown() && !FolderIcon.this.isPressed()) {
+                mPreviewItemManager.playLandingImpact(
+                        mLandingItem, dx, dy, speedPxPerMs, durationScale);
+            }
+            mLandingItem = null;
         }
     }
 
@@ -1627,6 +1649,7 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
         switch (action) {
             case MotionEvent.ACTION_DOWN:
                 mPressedPreviewItem = null;
+                mPreviewItemManager.cancelLandingImpact();
 
                 if (shouldIgnoreTouchDown(event.getX(), event.getY())) {
                     return false;
@@ -1871,6 +1894,7 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
             mPressScaleAnimator.cancel();
         }
         endThumbnailFade();
+        mPreviewItemManager.cancelLandingImpact();
         super.onDetachedFromWindow();
     }
 
