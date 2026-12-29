@@ -122,6 +122,7 @@ public class PreviewItemManager {
     // of the visual shape. We stop clipping at this threshold, since the preview items ultimately
     // do not get cropped in their resting state.
     private final float mClipThreshold;
+    private final Path mMultiSpanClipPath = new Path();
     private float mCurrentPageItemsTransX = 0;
     private float mPageSlideDistance;
     private boolean mShouldSlideInFirstPage;
@@ -731,6 +732,10 @@ public class PreviewItemManager {
             boolean shouldClip =
                     Math.abs(mCurrentPageItemsTransX) > mClipThreshold;
 
+            int currentPageSaveCount = canvas.save();
+            if (shouldClip && !mCurrentPageParams.isEmpty()) {
+                clipMultiSpanPageSlide(canvas, bg);
+            }
             drawParams(
                     canvas,
                     mCurrentPageParams,
@@ -738,6 +743,7 @@ public class PreviewItemManager {
                     (shouldClip || shouldClipResize)
                             && !mIcon.isMultiSpanFolder(),
                     clipPath);
+            canvas.restoreToCount(currentPageSaveCount);
 
             firstPageItemsTransX = -mPageSlideDistance + mCurrentPageItemsTransX;
         }
@@ -748,6 +754,10 @@ public class PreviewItemManager {
                 (shouldClipResize
                         || Math.abs(firstPageItemsTransX) > mClipThreshold)
                 && !mIcon.isMultiSpanFolder();
+
+        if (Math.abs(firstPageItemsTransX) > mClipThreshold) {
+            clipMultiSpanPageSlide(canvas, bg);
+        }
 
         if (mIcon.isMultiSpanFolder() && mIntrinsicIconSize > 0) {
             FolderPreviewLayout.Snapshot snapshot = calculateWorkspacePreviewSnapshot();
@@ -770,6 +780,12 @@ public class PreviewItemManager {
                 shouldClipFirstPage,
                 clipPath);
         canvas.restoreToCount(saveCount);
+    }
+
+    private void clipMultiSpanPageSlide(Canvas canvas, PreviewBackground bg) {
+        if (!mIcon.isMultiSpanFolder()) return;
+        bg.getDrawnShapePath(mMultiSpanClipPath);
+        canvas.clipPath(mMultiSpanClipPath);
     }
 
     public void onParamsChanged() {
