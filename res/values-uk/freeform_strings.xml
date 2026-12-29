@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="freeform_layout_title">Вільне розміщення</string>
+    <string name="freeform_layout_summary">Розміщуйте, масштабуйте й повертайте додатки, папки та віджети будь-де на головному екрані. Звичайна сітка збережеться й повернеться після вимкнення.</string>
+    <string name="batch_edit_freeform">Вільно</string>
+    <string name="freeform_back">Назад</string>
+    <string name="freeform_size">Розмір вибраних додатків</string>
+    <string name="freeform_size_percent">Розмір: %1$d%%</string>
+    <string name="freeform_reset">Повернути до сітки</string>
+    <string name="freeform_frame_name">Перемістити, масштабувати або повернути %1$s</string>
+    <string name="freeform_increase_size">Збільшити</string>
+    <string name="freeform_decrease_size">Зменшити</string>
+    <string name="freeform_rotate_left">Повернути ліворуч</string>
+    <string name="freeform_rotate_right">Повернути праворуч</string>
+    <string name="freeform_item_rotated">Повернуто на %1$d°</string>
+    <string name="freeform_item_updated">Положення й розмір оновлено</string>
+</resources>

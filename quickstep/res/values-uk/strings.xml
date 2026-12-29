@@ -175,4 +175,7 @@
     <string name="nudge_a11y_title" msgid="2126529303123687912">"Змістити"</string>
     <string name="nudge_a11y_close" msgid="4513937143817625570">"Закрити"</string>
     <string name="nudge_a11y_image" msgid="117910310515857252">"Змістити зображення"</string>
+    <string name="memory_clear_freed">Звільнено %1$s пам’яті</string>
+    <string name="memory_clear_optimal">Система в оптимальному стані</string>
+    <string name="memory_clear_usage">Використано пам’яті: %1$s / %2$s</string>
 </resources>
