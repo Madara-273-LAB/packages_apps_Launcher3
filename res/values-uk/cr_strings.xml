@@ -604,4 +604,17 @@
     <string name="icon_frame_name">Змінити розмір значка %1$s</string>
     <string name="icon_span_resized">Розмір значка змінено: ширина %1$d, висота %2$d</string>
     <string name="reset_icon_size">Скинути розмір значка</string>
+    <string name="app_info_icon_style_title">Стиль значка</string>
+    <string name="app_info_icon_style_global">Як у налаштуваннях лаунчера</string>
+    <string name="app_info_icon_style_themed">Тематичний</string>
+    <string name="app_info_custom_icon_title">Власний значок</string>
+    <string name="app_info_custom_icon_summary">Виберіть будь-який значок із будь-якого набору</string>
+    <string name="rename_app_label">Перейменувати</string>
+    <string name="rename_app_title">Введіть назву додатка</string>
+    <string name="rename_app_hide_name">Приховати назву додатка</string>
+    <string name="rename_app_updated">Назву додатка оновлено</string>
+    <string name="rename_app_empty_error">Назва додатка не може бути порожньою</string>
+    <string name="rename_app_length_error">Назва додатка має містити не більше %1$d символів</string>
+    <string name="rename_app_reset">Скинути</string>
+    <string name="rename_app_reset_message">Повернуто початкову назву</string>
 </resources>
