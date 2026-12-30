@@ -233,4 +233,18 @@
     <string name="four_sided_cookie_shape_title" msgid="3275212586290522151">"4-гранне печиво"</string>
     <string name="seven_sided_cookie_shape_title" msgid="4862560582029671668">"7-гранне печиво"</string>
     <string name="arch_shape_title" msgid="2213843822192871318">"Дуга"</string>
+    <string name="qsb_search_hint">Пошук на телефоні та не тільки</string>
+    <string name="create_widget_stack">Створити стос</string>
+    <string name="add_widget_to_stack">Додати віджет</string>
+    <string name="select_widget_to_stack">Виберіть віджет для стосу</string>
+    <string name="widget_stack_full">Стос віджетів заповнено</string>
+    <string name="action_customize_folder">Налаштувати</string>
+    <string name="folder_style_picker_title">Стиль папки</string>
+    <string name="folder_style_quadrant">Квадрант</string>
+    <string name="folder_style_grid">Сітка</string>
+    <string name="folder_style_circle">Коло</string>
+    <string name="folder_style_cover">Обкладинка</string>
+    <string name="folder_cover_text_hint">Емодзі</string>
+    <string name="folder_resized">Розмір папки змінено: ширина %1$d, висота %2$d</string>
+    <string name="folder_frame_name">Змінити розмір папки %1$s</string>
 </resources>

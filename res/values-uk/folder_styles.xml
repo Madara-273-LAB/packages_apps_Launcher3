@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="folder_style_2x2_label">Папка з переглядом 2 на 2</string>
+    <string name="folder_style_3x3_label">Папка з переглядом 3 на 3</string>
+    <string name="folder_style_featured_label">Папка з головним додатком</string>
+</resources>

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="caddy_shopping">Покупки</string>
+    <string name="caddy_health">Здоров’я та фітнес</string>
+    <string name="caddy_education">Освіта</string>
+    <string name="caddy_business">Бізнес</string>
+    <string name="caddy_utilities">Інструменти</string>
+    <string name="caddy_games">Ігри</string>
+    <string name="caddy_lifestyle">Стиль життя</string>
+    <string name="caddy_finance">Фінанси</string>
+    <string name="caddy_entertainment">Розваги</string>
+    <string name="caddy_multimedia">Мультимедіа</string>
+    <string name="caddy_travel">Подорожі</string>
+    <string name="caddy_favorites">Улюблені додатки</string>
+    <string name="caddy_edit_favorites">Змінити улюблені додатки</string>
+    <string name="caddy_hold_to_edit">Натисніть і утримуйте, щоб змінити улюблені додатки</string>
+    <string name="caddy_choose_favorites">Виберіть до чотирьох додатків. На вільних місцях з’являтимуться додатки, якими ви нещодавно користувалися.</string>
+    <string name="caddy_favorites_count">Вибрано %1$d з 4</string>
+    <string name="caddy_favorites_limit">Виберіть не більше чотирьох додатків</string>
+    <string name="caddy_use_suggestions">Використовувати запропоновані додатки</string>
+    <string name="caddy_search_apps">Пошук додатків</string>
+    <string name="caddy_no_apps">Відповідних додатків немає</string>
+    <string name="caddy_close">Закрити</string>
+    <string name="caddy_save">Зберегти</string>
+    <string name="caddy_open_category">Відкрити «%1$s», додатків: %2$d</string>
+    <plurals name="caddy_app_count">
+        <item quantity="one">%1$d додаток</item>
+        <item quantity="few">%1$d додатки</item>
+        <item quantity="many">%1$d додатків</item>
+        <item quantity="other">%1$d додатка</item>
+    </plurals>
+</resources>

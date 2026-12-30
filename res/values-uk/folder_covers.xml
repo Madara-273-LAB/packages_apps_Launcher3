@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="folder_cover_emoji">Емодзі</string>
+    <string name="folder_cover_symbols">Символи з крапок</string>
+    <string name="folder_cover_custom_emoji">Введіть емодзі</string>
+    <string name="folder_cover_single_emoji">Введіть один емодзі</string>
+    <string name="folder_cover_choose_photo">Вибрати фото</string>
+    <string name="folder_cover_preview">Попередній перегляд обкладинки</string>
+    <string name="folder_cover_use_folder_background">Використовувати фон папки</string>
+    <string name="folder_cover_save_failed">Не вдалося зберегти обкладинку папки</string>
+    <string name="folder_cover_music">Музика</string>
+    <string name="folder_cover_art">Мистецтво</string>
+    <string name="folder_cover_favorites">Улюблене</string>
+    <string name="folder_cover_travel">Подорожі</string>
+    <string name="folder_cover_camera">Камера</string>
+    <string name="folder_cover_work">Робота</string>
+    <string name="folder_cover_chat">Чат</string>
+    <string name="folder_cover_mail">Пошта</string>
+    <string name="folder_cover_calendar">Календар</string>
+    <string name="folder_cover_files">Файли</string>
+    <string name="folder_cover_clock">Годинник</string>
+</resources>

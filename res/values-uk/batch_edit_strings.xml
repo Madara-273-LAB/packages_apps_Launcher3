@@ -2,4 +2,42 @@
 <resources>
     <string name="batch_edit_fullscreen">На весь екран</string>
     <string name="batch_edit_fullscreen_exit">Вийти з повного екрана</string>
+    <string name="batch_edit_done">Готово</string>
+    <string name="batch_edit_hint">Торкайтеся додатків, щоб вибрати їх. Перетягніть на іншу сторінку або виберіть «Перемістити сюди» чи «Папки». Щоб перемістити віджет або папку, натисніть і утримуйте.</string>
+    <string name="batch_edit_move_here">Перемістити сюди</string>
+    <string name="batch_edit_new_page">Нова сторінка</string>
+    <string name="batch_edit_remove">Вилучити</string>
+    <string name="batch_edit_select_apps">Виберіть додатки</string>
+    <string name="batch_edit_selected">Вибрано</string>
+    <string name="batch_edit_not_selected">Не вибрано</string>
+    <string name="batch_edit_no_space">Недостатньо місця для всіх вибраних додатків. Виберіть іншу сторінку.</string>
+    <string name="batch_edit_folders">Папки</string>
+    <string name="batch_edit_create_folder">Створити папку</string>
+    <string name="batch_edit_move_to_folder">Перемістити в папку</string>
+    <string name="batch_edit_ungroup_folder">Розгрупувати папку</string>
+    <string name="batch_edit_folder_name">Назва папки</string>
+    <string name="batch_edit_default_folder_name">Папка</string>
+    <string name="batch_edit_folder_on_page">%1$s · Сторінка %2$d</string>
+    <string name="batch_edit_folder_in_dock">%1$s · Док</string>
+    <string name="batch_edit_folder_minimum">Щоб створити папку, виберіть принаймні два додатки.</string>
+    <string name="batch_edit_folder_select_apps">Виберіть додатки, щоб перемістити їх у папку.</string>
+    <string name="batch_edit_folder_standard_icons">У папки можна додавати лише звичайні значки 1 × 1 та ярлики. Перед групуванням зменште великі значки.</string>
+    <string name="batch_edit_no_folders">Немає доступних папок.</string>
+    <string name="batch_edit_folder_unavailable">Папка або вибрані додатки змінилися. Спробуйте ще раз.</string>
+    <string name="batch_edit_folder_created">Папку створено</string>
+    <string name="batch_edit_apps_grouped">Вибрані додатки переміщено в папку «%1$s»</string>
+    <string name="batch_edit_folder_ungrouped">Додатки з папки «%1$s» переміщено на головний екран</string>
+    <string name="batch_edit_ungroup_message">Перемістити всі додатки з папки «%1$s» на головний екран? За потреби буде додано нові сторінки.</string>
+    <plurals name="batch_edit_count">
+        <item quantity="one">Вибрано %d додаток</item>
+        <item quantity="few">Вибрано %d додатки</item>
+        <item quantity="many">Вибрано %d додатків</item>
+        <item quantity="other">Вибрано %d додатка</item>
+    </plurals>
+    <plurals name="batch_edit_moved">
+        <item quantity="one">Переміщено %d додаток</item>
+        <item quantity="few">Переміщено %d додатки</item>
+        <item quantity="many">Переміщено %d додатків</item>
+        <item quantity="other">Переміщено %d додатка</item>
+    </plurals>
 </resources>
