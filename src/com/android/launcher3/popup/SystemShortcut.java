@@ -695,10 +695,8 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
                 if (originalView == null) {
                     return null;
                 }
-                if ((itemInfo.itemType != LauncherSettings.Favorites.ITEM_TYPE_DEEP_SHORTCUT)
-                        && (itemInfo.itemType != LauncherSettings.Favorites.ITEM_TYPE_APPLICATION)
-                        && (itemInfo.itemType != LauncherSettings.Favorites.ITEM_TYPE_FOLDER)
-                        && !(itemInfo instanceof WorkspaceItemInfo)) {
+                // Icons are stretched with the handles of their frame.
+                if (itemInfo.itemType != LauncherSettings.Favorites.ITEM_TYPE_FOLDER) {
                     return null;
                 }
                 if (itemInfo.spanX != 1 || itemInfo.spanY != 1) {
@@ -805,6 +803,10 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
     public static final Factory<ActivityContext> MINIMIZE =
             (context, itemInfo, originalView) -> {
                 if (originalView == null) {
+                    return null;
+                }
+                // Icons are stretched with the handles of their frame.
+                if (itemInfo.itemType != LauncherSettings.Favorites.ITEM_TYPE_FOLDER) {
                     return null;
                 }
                 if (itemInfo.spanX != 2 || itemInfo.spanY != 2) {

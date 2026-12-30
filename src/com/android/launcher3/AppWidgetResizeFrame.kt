@@ -32,6 +32,7 @@ import android.graphics.drawable.GradientDrawable
 import android.util.AttributeSet
 import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.VelocityTracker
 import android.view.View
 import android.view.View.OnLayoutChangeListener
 import android.view.ViewGroup
@@ -403,6 +404,15 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
     private var isResizing = false
     private var hasFinalizedDetach = false
     private var snapAnimator: AnimatorSet? = null
+    private var liveIcon: BubbleTextView? = null
+    private var liveStartX = 0f
+    private var liveStartY = 0f
+    private var velocityTracker: VelocityTracker? = null
+    private var rejectedSpanX = 0
+    private var rejectedSpanY = 0
+    private val iconRect = Rect()
+    private var outlineOffsetX = 0f
+    private var outlineOffsetY = 0f
 
     init {
         launcher.dragController.addDragListener(this)
@@ -508,10 +518,9 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
 
         if (folderTarget != null) updateFolderResizeGeometry(folderTarget.folderIcon)
         else updateAppIconResizeGeometry(appIconTarget!!.icon)
-        val offset = backgroundPadding.toFloat()
 
         canvas.save()
-        canvas.translate(offset, offset)
+        canvas.translate(outlineOffsetX, outlineOffsetY)
 
         canvas.drawPath(
             folderResizeOutlinePath,
@@ -530,6 +539,8 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
     }
 
     private fun updateFolderResizeGeometry(folderIcon: FolderIcon) {
+        outlineOffsetX = backgroundPadding.toFloat()
+        outlineOffsetY = backgroundPadding.toFloat()
         folderIcon.getPreviewBackgroundPath(folderResizeOutlinePath)
         folderResizeOutlinePath.computeBounds(
             folderResizeOutlineBounds,
@@ -543,9 +554,13 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
     }
 
     private fun updateAppIconResizeGeometry(icon: BubbleTextView) {
+        // Go by the real place of the icon, the frame itself can be on its way to it.
+        dragLayer.getViewRectRelativeToSelf(icon, iconRect)
+        outlineOffsetX = (iconRect.left - left).toFloat()
+        outlineOffsetY = (iconRect.top - top).toFloat()
         icon.getIconBackgroundPath(folderResizeOutlinePath)
         folderResizeOutlinePath.computeBounds(folderResizeOutlineBounds, true)
-        updateFolderResizeHandlePath(icon.getIconBackgroundCornerRadius())
+        updateFolderResizeHandlePath(icon.getOutlineCornerRadius())
     }
 
     private fun setCornerRadiusFromWidget(widgetView: LauncherAppWidgetHostView) {
@@ -583,9 +598,9 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         val centerInset =
             cornerRadius * CORNER_MIDPOINT_INSET_FACTOR
         val centerX =
-            backgroundPadding + right - centerInset
+            outlineOffsetX + right - centerInset
         val centerY =
-            backgroundPadding + bottom - centerInset
+            outlineOffsetY + bottom - centerInset
 
         folderResizeHandleTouchRect.set(
             Math.round(centerX - folderResizeHandleTouchRadius),
@@ -853,6 +868,15 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
 
         isResizing = anyBordersActive
         if (anyBordersActive) {
+            clearVelocityTracker()
+            velocityTracker = VelocityTracker.obtain()
+            liveIcon = (resizeTarget as? AppIconResizeTarget)?.icon?.takeIf { it.startLiveResize() }
+            rejectedSpanX = 0
+            rejectedSpanY = 0
+            liveIcon?.let {
+                liveStartX = it.liveResizeX
+                liveStartY = it.liveResizeY
+            }
             dragHandles.left.alpha = if (isLeftBorderActive) VISIBLE_ALPHA else DIMMED_ALPHA
             dragHandles.right.alpha = if (isRightBorderActive) VISIBLE_ALPHA else DIMMED_ALPHA
             dragHandles.top.alpha = if (isTopBorderActive) VISIBLE_ALPHA else DIMMED_ALPHA
@@ -889,6 +913,12 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
     private fun visualizeResizeForDelta(deltaX: Int, deltaY: Int) {
         this.deltaX = deltaXRange.clamp(deltaX)
         this.deltaY = deltaYRange.clamp(deltaY)
+        if (liveIcon != null) {
+            // The outline is drawn around the icon, the frame takes its new place at the end.
+            resizeTargetIfNeeded(onDismiss = false)
+            updateLiveIcon()
+            return
+        }
         val lp = layoutParams as BaseDragLayer.LayoutParams
 
         baselineXRange.applyDelta(
@@ -921,6 +951,43 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         }
 
         requestLayout()
+    }
+
+    /** The icon follows the finger, its cells change only when it is close to the next size. */
+    private fun updateLiveIcon() {
+        val icon = liveIcon ?: return
+        icon.setLiveResizeProgress(
+            softBound(
+                liveStartX + deltaX / icon.liveResizeWidth,
+                resizeTarget.maxSpanX - 1f,
+            ),
+            softBound(
+                liveStartY + deltaY / icon.liveResizeHeight,
+                resizeTarget.maxSpanY - 1f,
+            ),
+        )
+        invalidate()
+    }
+
+    /** A quick move is enough to get to the next size, as if the finger went a little further. */
+    private fun finishLiveMove(deltaX: Int, deltaY: Int) {
+        val tracker = velocityTracker ?: return
+        if (liveIcon == null) return
+        tracker.computeCurrentVelocity(LIVE_FLING_MS)
+        this.deltaX = deltaXRange.clamp(deltaX + tracker.xVelocity.toInt())
+        this.deltaY = deltaYRange.clamp(deltaY + tracker.yVelocity.toInt())
+        resizeTargetIfNeeded(onDismiss = false)
+    }
+
+    private fun clearVelocityTracker() {
+        velocityTracker?.recycle()
+        velocityTracker = null
+    }
+
+    /** Lets the icon go only a little past its smallest and its largest size. */
+    private fun softBound(progress: Float, end: Float): Float {
+        val bound = progress.coerceIn(0f, end)
+        return bound + ((progress - bound) * LIVE_OVERPULL).coerceIn(-0.06f, 0.06f)
     }
 
     private fun handleInvalidResizeForTwoPanelUi(
@@ -974,11 +1041,13 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         val yThreshold =
             (cellLayout.cellHeight + dp.workspaceIconProfile.cellLayoutBorderSpacePx.y).toFloat()
 
+        val threshold = if (liveIcon != null) LIVE_RESIZE_THRESHOLD else RESIZE_THRESHOLD
+
         // Commit the last accepted geometry, even if the last pointer position was invalid.
         val hSpanInc = if (onDismiss) 0 else
-            getSpanIncrement((deltaX + deltaXAddOn) / xThreshold - runningHInc)
+            getSpanIncrement((deltaX + deltaXAddOn) / xThreshold - runningHInc, threshold)
         val vSpanInc = if (onDismiss) 0 else
-            getSpanIncrement((deltaY + deltaYAddOn) / yThreshold - runningVInc)
+            getSpanIncrement((deltaY + deltaYAddOn) / yThreshold - runningVInc, threshold)
 
         if (!onDismiss && (hSpanInc == 0 && vSpanInc == 0)) return
 
@@ -1029,6 +1098,9 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         }
 
         if (!onDismiss && vSpanDelta == 0 && hSpanDelta == 0) return
+        // There is no room for this size, do not look for it again on every move.
+        if (!onDismiss && liveIcon != null
+            && spanX == rejectedSpanX && spanY == rejectedSpanY) return
 
         if (onDismiss) {
             spanX = spanX.coerceIn(1, max(1, cellLayout.countX))
@@ -1096,6 +1168,8 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
             runningVInc += vSpanDelta
             runningHInc += hSpanDelta
 
+            rejectedSpanX = 0
+            rejectedSpanY = 0
             resizeTarget.onResizeApplied(spanX, spanY, committed = onDismiss)
         } else if (onDismiss) {
             wlp.tmpCellX = initialCellX
@@ -1118,6 +1192,10 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
             wlp.cellHSpan = prevSpanX
             wlp.cellVSpan = prevSpanY
         }
+        if (!onDismiss && (wlp.cellHSpan != spanX || wlp.cellVSpan != spanY)) {
+            rejectedSpanX = spanX
+            rejectedSpanY = spanY
+        }
         targetView.requestLayout()
     }
 
@@ -1127,6 +1205,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
             return
         }
         hasFinalizedDetach = true
+        clearVelocityTracker()
         snapAnimator?.cancel()
         snapAnimator = null
         isResizing = false
@@ -1151,11 +1230,19 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         }
         launcher.dragController.removeDragListener(this)
         resizeTargetIfNeeded(true)
+        (resizeTarget as? AppIconResizeTarget)?.icon?.let {
+            it.setResizePrepared(false)
+            it.settleLiveResize(null)
+        }
+        liveIcon = null
         resizeTarget.onFrameDetached()
     }
 
     private fun onTouchUp() {
         isResizing = false
+        clearVelocityTracker()
+        liveIcon?.settleLiveResize { invalidate() }
+        liveIcon = null
         val dp = launcher.deviceProfile
         val xThreshold = cellLayout.cellWidth + dp.workspaceIconProfile.cellLayoutBorderSpacePx.x
         val yThreshold = cellLayout.cellHeight + dp.workspaceIconProfile.cellLayoutBorderSpacePx.y
@@ -1367,6 +1454,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
             MotionEvent.ACTION_DOWN -> return handleTouchDown(ev)
             MotionEvent.ACTION_MOVE -> {
                 closePopupIfOpen()
+                velocityTracker?.addMovement(ev)
                 visualizeResizeForDelta(deltaX = x - xDown, deltaY = y - yDown)
             }
 
@@ -1374,6 +1462,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
 
             MotionEvent.ACTION_UP -> {
                 visualizeResizeForDelta(deltaX = x - xDown, deltaY = y - yDown)
+                finishLiveMove(deltaX = x - xDown, deltaY = y - yDown)
                 onTouchUp()
                 xDown = 0
                 yDown = 0
@@ -1397,6 +1486,14 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
 
             if (ev.action != MotionEvent.ACTION_DOWN) return false
             ignoreCurrentTouchSequence = false
+        }
+
+        // The menu of the item is open together with this frame. Leave it alone when it is touched,
+        // otherwise it closes before the touched entry gets its click.
+        val popup = getOpen(launcher)
+        if (popup != null && launcher.dragLayer.isEventOverView(popup, ev)) {
+            if (!shouldIgnoreTouch()) close(/* animate= */ false)
+            return false
         }
 
         if (ev.action == MotionEvent.ACTION_DOWN && handleTouchDown(ev)) {
@@ -1638,6 +1735,9 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         private const val SPRING_LOADED_PROGRESS_MIN = 0f
         private const val SPRING_LOADED_PROGRESS_MAX = 1f
 
+        private const val LIVE_OVERPULL = 0.15f
+        private const val LIVE_RESIZE_THRESHOLD = 0.52f
+        private const val LIVE_FLING_MS = 80
         private const val RESIZE_THRESHOLD = 0.66f
         private const val CORNER_MIDPOINT_INSET_FACTOR = 0.29289323f
 
@@ -1787,7 +1887,7 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
             if (itemInfo.container != LauncherSettings.Favorites.CONTAINER_DESKTOP) return
             if (FreeformResizeFrame.show(icon, cellLayout)) return
 
-            icon.loadSuperIconDrawableIfNecessary()
+            icon.setResizePrepared(true)
             val activityContext = cellLayout.mActivity
             val dragLayer = activityContext.dragLayer as DragLayer
             closeAllOpenViewsExcept(activityContext, TYPE_ACTION_POPUP)
@@ -1810,8 +1910,8 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
             }
         }
 
-        private fun getSpanIncrement(deltaFrac: Float): Int {
-            return if (abs(deltaFrac.toDouble()) > RESIZE_THRESHOLD) {
+        private fun getSpanIncrement(deltaFrac: Float, threshold: Float): Int {
+            return if (abs(deltaFrac) > threshold) {
                 Math.round(deltaFrac)
             } else {
                 0

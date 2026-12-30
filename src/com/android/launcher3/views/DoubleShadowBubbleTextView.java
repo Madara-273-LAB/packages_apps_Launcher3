@@ -106,8 +106,8 @@ public class DoubleShadowBubbleTextView extends BubbleTextView {
         if (shouldDrawAppContrastTile() && !TextUtils.isEmpty(getText())) {
             drawAppContrastTile(canvas);
         }
-        if (isMultiSpan()) {
-            drawMultiSpanSuperIcon(canvas);
+        if (isDrawnAsCard()) {
+            drawCard(canvas);
             if (skipDoubleShadow()) {
                 drawMultiSpanLabel(canvas);
             } else {

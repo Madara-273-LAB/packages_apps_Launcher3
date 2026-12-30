@@ -408,6 +408,15 @@ public class FloatingIconView extends FrameLayout implements
             BubbleTextView btv = (BubbleTextView) mOriginalIcon;
             mClipIconView.setMultiSpanSuperIconParams(true, btv.getSpanX(), btv.getSpanY(),
                     btv.getIconBackgroundCornerRadius(), btv);
+            // Icons without a background get the same card here as on the home screen.
+            if (!(drawable instanceof AdaptiveIconDrawable adaptiveIcon)) {
+                drawable = new AdaptiveIconDrawable(
+                        new ColorDrawable(btv.getSuperIconFallbackColor()), null);
+            } else if (adaptiveIcon.getBackground() == null) {
+                drawable = new AdaptiveIconDrawable(
+                        new ColorDrawable(btv.getSuperIconFallbackColor()),
+                        adaptiveIcon.getForeground());
+            }
         } else {
             mClipIconView.setMultiSpanSuperIconParams(false, 1, 1, 0f, null);
         }

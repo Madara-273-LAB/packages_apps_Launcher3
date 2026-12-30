@@ -1249,8 +1249,8 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
 
     @SuppressWarnings("wrongcall")
     protected void drawWithoutDot(Canvas canvas) {
-        if (isMultiSpan()) {
-            drawMultiSpanSuperIcon(canvas);
+        if (isDrawnAsCard()) {
+            drawCard(canvas);
             drawMultiSpanLabel(canvas);
             return;
         }
@@ -1272,6 +1272,7 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
         }
         if (mIcon != null && mIconSize > 0) mIcon.setBounds(0, 0, mIconSize, mIconSize);
         applyCompoundDrawables(getIconOrTransparentColor());
+        updateLiveContent();
         if (isMultiSpan()) {
             loadSuperIconDrawableIfNecessary();
             loadSuperIconShortcutsIfNecessary();
@@ -1296,19 +1297,320 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
     }
 
     public int getSpanX() {
+        if (mDrawnSpanX > 0) return mDrawnSpanX;
         if (getLayoutParams() instanceof CellLayoutLayoutParams lp) return lp.cellHSpan;
         if (getTag() instanceof ItemInfo itemInfo) return itemInfo.spanX;
         return 1;
     }
 
     public int getSpanY() {
+        if (mDrawnSpanY > 0) return mDrawnSpanY;
         if (getLayoutParams() instanceof CellLayoutLayoutParams lp) return lp.cellVSpan;
         if (getTag() instanceof ItemInfo itemInfo) return itemInfo.spanY;
         return 1;
     }
 
+    /**
+     * Lets the icon follow the finger while it is stretched. The progress of a side is 0 for one
+     * cell and 1 for two of them.
+     *
+     * @return false when the icon can only jump between its sizes.
+     */
+    public boolean startLiveResize() {
+        if (mDisplay != DISPLAY_WORKSPACE || mIsRtl || getWidth() <= 0 || getHeight() <= 0) {
+            return false;
+        }
+        if (mLiveSettleAnimator != null) mLiveSettleAnimator.cancel();
+        if (mLiveRects != null) return true;
+
+        if (!(getParent() instanceof ShortcutAndWidgetContainer container)
+                || !(container.getParent() instanceof CellLayout cellLayout)
+                || !(getLayoutParams() instanceof CellLayoutLayoutParams lp)) {
+            return false;
+        }
+        int spanX = getSpanX();
+        int spanY = getSpanY();
+        Point border = mDeviceProfile.getWorkspaceIconProfile().getCellLayoutBorderSpacePx();
+        int cellWidth = cellLayout.getCellWidth();
+        int cellHeight = cellLayout.getCellHeight();
+        int cellLeft = lp.getCellX() * (cellWidth + border.x);
+        int cellTop = lp.getCellY() * (cellHeight + border.y);
+        int fixedPadding = mDeviceProfile.getWorkspaceIconProfile().getCellYPaddingPx();
+        RectF[] rects = new RectF[4];
+        Rect bounds = new Rect();
+        for (int row = 0; row < 2; row++) {
+            int height = cellHeight + row * (cellHeight + border.y);
+            int top = fixedPadding >= 0 ? fixedPadding
+                    : Math.max(0, (height - container.getCellContentHeight()) / 2);
+            for (int column = 0; column < 2; column++) {
+                RectF rect = new RectF();
+                if (column == spanX - 1 && row == spanY - 1) {
+                    // The place that is on the screen now.
+                    if (isMultiSpan()) rect.set(getMultiSpanBackgroundBounds());
+                    else getVisibleIconBounds(rect);
+                    rect.offset(getLeft(), getTop());
+                } else if (row == 0 && column == 0) {
+                    int left = (cellWidth - mIconSize) / 2;
+                    bounds.set(left, top, left + mIconSize, top + mIconSize);
+                    cropToVisibleIcon(bounds, rect);
+                    rect.offset(cellLeft, cellTop);
+                } else {
+                    int width = cellWidth + column * (cellWidth + border.x);
+                    com.android.launcher3.folder.PreviewBackground.calculateBackgroundBounds(
+                            mDeviceProfile, width, height, top, column + 1, row + 1, bounds);
+                    rect.set(bounds);
+                    rect.offset(cellLeft, cellTop);
+                }
+                rects[row * 2 + column] = rect;
+            }
+        }
+        mLiveRects = rects;
+        mLiveUsesTheme = isMonetThemeActive();
+        mLiveMonetColors = null;
+        mLiveSpanX = spanX;
+        mLiveSpanY = spanY;
+        mLiveContentFade = 1f;
+        // Stay above the neighbors while they make room.
+        setTranslationZ(1f);
+        setLiveResizeProgress(spanX - 1, spanY - 1);
+        return true;
+    }
+
+    public float getLiveResizeX() {
+        return mLiveX;
+    }
+
+    public float getLiveResizeY() {
+        return mLiveY;
+    }
+
+    /** Distance that the finger covers from one cell to two of them. */
+    public float getLiveResizeWidth() {
+        return mLiveRects == null ? 1f : Math.max(1f, mLiveRects[1].right - mLiveRects[0].right);
+    }
+
+    /** Distance that the finger covers from one cell to two of them. */
+    public float getLiveResizeHeight() {
+        return mLiveRects == null ? 1f : Math.max(1f, mLiveRects[2].bottom - mLiveRects[0].bottom);
+    }
+
+    public void setLiveResizeProgress(float x, float y) {
+        if (mLiveRects == null) return;
+        mLiveX = x;
+        mLiveY = y;
+        invalidate();
+    }
+
+    /** Moves the background to the size that the icon has in the grid now. */
+    public void settleLiveResize(@Nullable Runnable onFrame) {
+        if (mLiveRects == null) return;
+        if (mLiveSettleAnimator != null) mLiveSettleAnimator.cancel();
+        float startX = mLiveX;
+        float startY = mLiveY;
+        float endX = getSpanX() - 1;
+        float endY = getSpanY() - 1;
+        ValueAnimator animator = ValueAnimator.ofFloat(0f, 1f);
+        animator.setDuration(LIVE_SETTLE_DURATION_MS);
+        animator.setInterpolator(LIVE_SETTLE_INTERPOLATOR);
+        animator.addUpdateListener(anim -> {
+            float progress = (float) anim.getAnimatedValue();
+            setLiveResizeProgress(startX + (endX - startX) * progress,
+                    startY + (endY - startY) * progress);
+            if (onFrame != null) onFrame.run();
+        });
+        animator.addListener(new AnimatorListenerAdapter() {
+            private boolean mIsCanceled;
+
+            @Override
+            public void onAnimationCancel(Animator animation) {
+                mIsCanceled = true;
+            }
+
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                if (mLiveSettleAnimator == animation) mLiveSettleAnimator = null;
+                if (mIsCanceled) return;
+                stopLiveResize();
+                if (onFrame != null) onFrame.run();
+            }
+        });
+        mLiveSettleAnimator = animator;
+        animator.start();
+    }
+
+    /** Returns to the size that the icon has in the grid at once. */
+    public void stopLiveResize() {
+        if (mLiveSettleAnimator != null) mLiveSettleAnimator.cancel();
+        if (mLiveFadeAnimator != null) mLiveFadeAnimator.cancel();
+        mLiveSettleAnimator = null;
+        mLiveFadeAnimator = null;
+        mLiveContentFade = 1f;
+        if (mLiveRects == null) return;
+        mLiveRects = null;
+        mLiveMonetColors = null;
+        setTranslationZ(0f);
+        invalidate();
+    }
+
+    /** Finds the visible part of the icon and how round its corners are. */
+    private void updateIconShape() {
+        if (mShapeIcon == mIcon && mIcon != null) return;
+        mShapeIcon = mIcon;
+        float inset = (1f - ICON_VISIBLE_AREA_FACTOR) / 2f;
+        mShapeBounds.set(inset, inset, 1f - inset, 1f - inset);
+        mShapeCorner = ICON_VISIBLE_AREA_FACTOR / 2f;
+        if (mIcon == null || mIconSize <= 0) return;
+        try {
+            int size = 96;
+            android.graphics.Picture picture = new android.graphics.Picture();
+            Canvas canvas = picture.beginRecording(size, size);
+            canvas.scale(size / (float) mIconSize, size / (float) mIconSize);
+            mIcon.setBounds(0, 0, mIconSize, mIconSize);
+            mIcon.draw(canvas);
+            picture.endRecording();
+            Bitmap bitmap = Bitmap.createBitmap(picture)
+                    .copy(Bitmap.Config.ARGB_8888, /* isMutable= */ false);
+            int[] pixels = new int[size * size];
+            bitmap.getPixels(pixels, 0, size, 0, 0, size, size);
+            bitmap.recycle();
+            int left = size;
+            int top = size;
+            int right = -1;
+            int bottom = -1;
+            for (int y = 0; y < size; y++) {
+                for (int x = 0; x < size; x++) {
+                    if (Color.alpha(pixels[y * size + x]) < 128) continue;
+                    left = Math.min(left, x);
+                    right = Math.max(right, x);
+                    top = Math.min(top, y);
+                    bottom = Math.max(bottom, y);
+                }
+            }
+            if (right - left < size / 4 || bottom - top < size / 4) return;
+            int half = Math.min(right - left, bottom - top) / 2;
+            int gap = half;
+            for (int i = 0; i < gap; i++) {
+                if (Color.alpha(pixels[(top + i) * size + left + i]) >= 128
+                        || Color.alpha(pixels[(top + i) * size + right - i]) >= 128
+                        || Color.alpha(pixels[(bottom - i) * size + left + i]) >= 128
+                        || Color.alpha(pixels[(bottom - i) * size + right - i]) >= 128) {
+                    gap = i;
+                }
+            }
+            mShapeBounds.set(left / (float) size, top / (float) size,
+                    (right + 1) / (float) size, (bottom + 1) / (float) size);
+            // The diagonal reaches a round corner at 1 - 1 / sqrt(2) of its radius.
+            mShapeCorner = Math.min(half, gap / 0.293f) / size;
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Cannot read the shape of the icon", e);
+        }
+    }
+
+    private void cropToVisibleIcon(Rect iconBounds, RectF outBounds) {
+        updateIconShape();
+        outBounds.set(iconBounds.left + mShapeBounds.left * iconBounds.width(),
+                iconBounds.top + mShapeBounds.top * iconBounds.height(),
+                iconBounds.left + mShapeBounds.right * iconBounds.width(),
+                iconBounds.top + mShapeBounds.bottom * iconBounds.height());
+    }
+
+    private void getVisibleIconBounds(RectF outBounds) {
+        Rect iconBounds = new Rect();
+        getIconBounds(iconBounds);
+        cropToVisibleIcon(iconBounds, outBounds);
+    }
+
+    /** Loads the content of the large icon ahead, so that it is there when the icon grows. */
+    public void setResizePrepared(boolean isPrepared) {
+        mIsResizePrepared = isPrepared;
+        if (isPrepared) {
+            loadSuperIconDrawableIfNecessary();
+            loadSuperIconShortcutsIfNecessary();
+        }
+    }
+
+    /** Fades the content when the icon takes another number of cells. */
+    private void updateLiveContent() {
+        int spanX = getSpanX();
+        int spanY = getSpanY();
+        if (mLiveRects == null || (spanX == mLiveSpanX && spanY == mLiveSpanY)) return;
+        mLiveLastSpanX = mLiveSpanX;
+        mLiveLastSpanY = mLiveSpanY;
+        mLiveSpanX = spanX;
+        mLiveSpanY = spanY;
+        if (mLiveFadeAnimator != null) mLiveFadeAnimator.cancel();
+        mLiveContentFade = 0f;
+        mLiveFadeAnimator = ValueAnimator.ofFloat(0f, 1f);
+        mLiveFadeAnimator.setDuration(LIVE_FADE_DURATION_MS);
+        mLiveFadeAnimator.addUpdateListener(anim -> {
+            mLiveContentFade = (float) anim.getAnimatedValue();
+            invalidate();
+        });
+        mLiveFadeAnimator.start();
+    }
+
+    private static float mix(float start, float end, float progress) {
+        return start + (end - start) * progress;
+    }
+
+    private void getLiveBounds(Rect outBounds) {
+        RectF[] r = mLiveRects;
+        outBounds.set(
+                Math.round(mix(mix(r[0].left, r[1].left, mLiveX),
+                        mix(r[2].left, r[3].left, mLiveX), mLiveY)),
+                Math.round(mix(mix(r[0].top, r[1].top, mLiveX),
+                        mix(r[2].top, r[3].top, mLiveX), mLiveY)),
+                Math.round(mix(mix(r[0].right, r[1].right, mLiveX),
+                        mix(r[2].right, r[3].right, mLiveX), mLiveY)),
+                Math.round(mix(mix(r[0].bottom, r[1].bottom, mLiveX),
+                        mix(r[2].bottom, r[3].bottom, mLiveX), mLiveY)));
+        outBounds.offset(-getLeft(), -getTop());
+    }
+
+    private void drawSuperIconContent(Canvas canvas, Rect bgBounds, RectF bgRectF) {
+        if (hasQuickFunctions()) drawQuickFunctionsContent(canvas, bgBounds);
+        else drawStandardSuperIconGlyph(canvas, bgBounds, bgRectF);
+    }
+
+    private void drawLiveContent(Canvas canvas, Rect bgBounds, RectF bgRectF) {
+        if (mLiveContentFade < 1f) {
+            int layer = canvas.saveLayerAlpha(bgRectF, Math.round(255 * (1f - mLiveContentFade)));
+            mDrawnSpanX = mLiveLastSpanX;
+            mDrawnSpanY = mLiveLastSpanY;
+            drawSuperIconContent(canvas, bgBounds, bgRectF);
+            mDrawnSpanX = 0;
+            mDrawnSpanY = 0;
+            canvas.restoreToCount(layer);
+        }
+        int layer = canvas.saveLayerAlpha(bgRectF, Math.round(255 * mLiveContentFade));
+        drawSuperIconContent(canvas, bgBounds, bgRectF);
+        canvas.restoreToCount(layer);
+    }
+
+    /** The icon as it looks in a single cell, it gives way to the card as the icon grows. */
+    private void drawLiveSmallIcon(Canvas canvas) {
+        float alpha = 1f - Math.max(mLiveX, mLiveY) / LIVE_SMALL_ICON_RANGE;
+        if (alpha <= 0f || mIcon == null || mIconSize <= 0 || !mIsIconVisible) return;
+        Rect bounds = getMultiSpanBackgroundBounds();
+        updateIconShape();
+        float scale = Math.min(bounds.width() / (mShapeBounds.width() * mIconSize),
+                bounds.height() / (mShapeBounds.height() * mIconSize));
+        int save = canvas.save();
+        canvas.translate(bounds.exactCenterX() - mShapeBounds.centerX() * mIconSize * scale,
+                bounds.exactCenterY() - mShapeBounds.centerY() * mIconSize * scale);
+        canvas.scale(scale, scale);
+        canvas.saveLayerAlpha(0, 0, mIconSize, mIconSize, Math.round(255 * Math.min(1f, alpha)));
+        mIcon.setBounds(0, 0, mIconSize, mIconSize);
+        mIcon.draw(canvas);
+        canvas.restoreToCount(save);
+    }
+
     public Rect getMultiSpanBackgroundBounds() {
         Rect outBounds = new Rect();
+        if (mLiveRects != null) {
+            getLiveBounds(outBounds);
+            return outBounds;
+        }
         int spanX = getSpanX();
         int spanY = getSpanY();
         if (spanX <= 1 && spanY <= 1) {
@@ -1329,18 +1631,71 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
         int spanX = getSpanX();
         int spanY = getSpanY();
         Rect bgBounds = getMultiSpanBackgroundBounds();
+        if (mLiveRects != null) {
+            float half = Math.min(bgBounds.width(), bgBounds.height()) / 2f;
+            float x = Utilities.boundToRange(mLiveX, 0f, 1f);
+            float y = Utilities.boundToRange(mLiveY, 0f, 1f);
+            float large = mix(half, mDeviceProfile.folderIconSizePx * 0.44f, x * y);
+            float grown = Math.min(1f, Math.max(x, y) / LIVE_SMALL_ICON_RANGE);
+            return Math.min(half, mix(mShapeCorner * mIconSize, large, grown));
+        }
         if (spanX == 2 && spanY == 1) return bgBounds.height() / 2f;
         if (spanX == 1 && spanY == 2) return bgBounds.width() / 2f;
         if (spanX == 2 && spanY == 2) return mDeviceProfile.folderIconSizePx * 0.44f;
         return mIconSize / 2f;
     }
 
+    /** Corner radius of the path from {@link #getIconBackgroundPath}. */
+    public float getOutlineCornerRadius() {
+        if (mLiveRects != null || isMultiSpan()) return getIconBackgroundCornerRadius();
+        updateIconShape();
+        return mShapeCorner * mIconSize;
+    }
+
     public void getIconBackgroundPath(Path outPath) {
         outPath.reset();
+        if (mLiveRects == null && !isMultiSpan()) {
+            RectF iconBounds = new RectF();
+            getVisibleIconBounds(iconBounds);
+            float corner = getOutlineCornerRadius();
+            outPath.addRoundRect(iconBounds, corner, corner, Path.Direction.CW);
+            return;
+        }
         Rect bgBounds = getMultiSpanBackgroundBounds();
         float radius = getIconBackgroundCornerRadius();
         outPath.addRoundRect(new RectF(bgBounds), radius, radius, Path.Direction.CW);
     }
+
+    private static final long LIVE_SETTLE_DURATION_MS = 340;
+    private static final long LIVE_FADE_DURATION_MS = 180;
+    private static final float LIVE_SMALL_ICON_RANGE = 0.4f;
+    // Goes a little past the end, like a soft spring.
+    private static final Interpolator LIVE_SETTLE_INTERPOLATOR =
+            new PathInterpolator(0.25f, 1.12f, 0.4f, 1f);
+
+    /** Places of the background for 1x1, 2x1, 1x2 and 2x2 cells while the icon is stretched. */
+    @Nullable
+    private RectF[] mLiveRects;
+    private float mLiveX;
+    private float mLiveY;
+    private int mLiveSpanX = 1;
+    private int mLiveSpanY = 1;
+    private int mLiveLastSpanX = 1;
+    private int mLiveLastSpanY = 1;
+    private float mLiveContentFade = 1f;
+    private ValueAnimator mLiveSettleAnimator;
+    private ValueAnimator mLiveFadeAnimator;
+    private boolean mIsResizePrepared;
+    private boolean mLiveUsesTheme;
+    private int[] mLiveMonetColors;
+    // Visible part and corner radius of the small icon, as parts of its size.
+    private final RectF mShapeBounds = new RectF();
+    private float mShapeCorner;
+    @Nullable
+    private Drawable mShapeIcon;
+    // Set only while the content of another size is drawn.
+    private int mDrawnSpanX;
+    private int mDrawnSpanY;
 
     private float mSuperIconPressScale = 1.0f;
     private ValueAnimator mSuperIconPressAnimator;
@@ -1370,6 +1725,7 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
     }
 
     private boolean isMonetThemeActive() {
+        if (mLiveRects != null) return mLiveUsesTheme;
         if (getTag() instanceof ItemInfoWithIcon info) {
             return (info.resolveIconCreationFlags(getContext(),
                     getIconCreationFlagsForInfo(info)) & FLAG_THEMED) != 0;
@@ -1378,6 +1734,12 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
     }
 
     private int[] getMonetColors() {
+        if (mLiveRects == null) return loadMonetColors();
+        if (mLiveMonetColors == null) mLiveMonetColors = loadMonetColors();
+        return mLiveMonetColors;
+    }
+
+    private int[] loadMonetColors() {
         Context context = getContext();
         boolean isNight = (context.getResources().getConfiguration().uiMode
                 & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
@@ -1412,7 +1774,8 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
     }
 
     public void loadSuperIconDrawableIfNecessary() {
-        if (!isMultiSpan() || mSuperIconAdaptiveDrawable != null || mIsLoadingSuperIcon) return;
+        if (!isMultiSpan() && !mIsResizePrepared) return;
+        if (mSuperIconAdaptiveDrawable != null || mIsLoadingSuperIcon) return;
         final ItemInfo itemInfo = getTag() instanceof ItemInfo ? (ItemInfo) getTag() : null;
         if (itemInfo == null) return;
         mIsLoadingSuperIcon = true;
@@ -1443,7 +1806,7 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
     }
 
     public void loadSuperIconShortcutsIfNecessary() {
-        if (!isMultiSpan()) return;
+        if (!isMultiSpan() && !mIsResizePrepared) return;
         int sx = getSpanX();
         int sy = getSpanY();
         if (!((sx == 2 && sy == 1) || (sx == 1 && sy == 2) || (sx == 2 && sy == 2))) return;
@@ -1469,6 +1832,31 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
         if (mSuperIconShortcuts == null && !mIsLoadingShortcuts) loadSuperIconShortcutsIfNecessary();
         if (hasQuickFunctions()) drawQuickFunctionsContent(canvas, bgBounds);
         else drawStandardSuperIconGlyph(canvas, bgBounds, new RectF(bgBounds));
+    }
+
+    /** Color of the card for an icon that has no background of its own. */
+    public int getSuperIconFallbackColor() {
+        int color = 0;
+        if (isMonetThemeActive()) {
+            color = getMonetColors()[0];
+        } else if (getTag() instanceof ItemInfoWithIcon iiwi) {
+            color = iiwi.bitmap.color;
+        }
+        return color == Color.TRANSPARENT ? 0xFF2B2B2B : color;
+    }
+
+    /** Whether the icon is larger than one cell or is on its way between two sizes. */
+    protected boolean isDrawnAsCard() {
+        return mLiveRects != null || isMultiSpan();
+    }
+
+    protected void drawCard(Canvas canvas) {
+        if (mLiveRects == null) {
+            drawMultiSpanSuperIcon(canvas);
+            return;
+        }
+        if (Math.max(mLiveX, mLiveY) > 0f) drawMultiSpanSuperIcon(canvas);
+        drawLiveSmallIcon(canvas);
     }
 
     protected void drawMultiSpanSuperIcon(Canvas canvas) {
@@ -1510,22 +1898,13 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
             }
         }
         if (!drewAdaptiveBg) {
-            int fallbackBgColor = 0;
-            if (useTheme) {
-                fallbackBgColor = getMonetColors()[0];
-            } else if (getTag() instanceof ItemInfoWithIcon iiwi) {
-                fallbackBgColor = iiwi.bitmap.color;
-            }
-            if (fallbackBgColor == 0 || fallbackBgColor == Color.TRANSPARENT) {
-                fallbackBgColor = 0xFF2B2B2B;
-            }
             Paint bgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            bgPaint.setColor(fallbackBgColor);
+            bgPaint.setColor(getSuperIconFallbackColor());
             canvas.drawRect(bgRectF, bgPaint);
         }
 
-        if (hasQuickFunctions()) drawQuickFunctionsContent(canvas, bgBounds);
-        else drawStandardSuperIconGlyph(canvas, bgBounds, bgRectF);
+        if (mLiveRects != null) drawLiveContent(canvas, bgBounds, bgRectF);
+        else drawSuperIconContent(canvas, bgBounds, bgRectF);
 
         if (mSuperIconBadge != null) {
             int baseIconSize = mIconSize > 0
@@ -1917,7 +2296,8 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
 
     protected void drawMultiSpanLabel(Canvas canvas) {
         if (mIsDrawingDragView) return;
-        if (hasQuickFunctions() && getSpanX() == 2 && getSpanY() == 2) return;
+        boolean isLive = mLiveRects != null;
+        if (!isLive && hasQuickFunctions() && getSpanX() == 2 && getSpanY() == 2) return;
         if (!shouldTextBeVisible() || TextUtils.isEmpty(getText()) || getLayout() == null) return;
         Rect bgBounds = getMultiSpanBackgroundBounds();
         int spanY = getSpanY();
@@ -1942,20 +2322,37 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
                 + cellPaddingY + iconSize + iconPadding;
         int textTop = Math.max(standardIconLabelTop,
                 bgBounds.bottom + Math.max(1, iconPadding / 2));
+        int alpha = 255;
+        if (isLive) {
+            int iconBottom = Math.round((1f - mShapeBounds.bottom) * mIconSize);
+            int largeGap = Math.max(iconPadding + iconSize
+                    - dp.folderIconOffsetYPx - dp.folderIconSizePx, Math.max(1, iconPadding / 2));
+            textTop = bgBounds.bottom + Math.round(mix(iconPadding + iconBottom, largeGap,
+                    Utilities.boundToRange(Math.max(mLiveX, mLiveY), 0f, 1f)));
+            // The largest card with shortcuts has the name inside.
+            if (mSuperIconShortcuts != null && !mSuperIconShortcuts.isEmpty()) {
+                alpha = Math.round(255 * Utilities.boundToRange(1f - 2f * mLiveX * mLiveY, 0f, 1f));
+            }
+            if (alpha == 0) return;
+        }
         int textWidth = getLayout().getWidth();
         int textLeft = bgBounds.left + (bgBounds.width() - textWidth) / 2;
         canvas.save();
         canvas.translate(getScrollX() + textLeft, getScrollY() + textTop);
+        if (alpha < 255) {
+            canvas.saveLayerAlpha(0, 0, textWidth, getLayout().getHeight(), alpha);
+        }
         getPaint().setColor(getCurrentTextColor());
         getPaint().drawableState = getDrawableState();
         getLayout().draw(canvas);
+        if (alpha < 255) canvas.restore();
         canvas.restore();
     }
 
     @Override
     public void onDraw(Canvas canvas) {
-        if (isMultiSpan()) {
-            drawMultiSpanSuperIcon(canvas);
+        if (isDrawnAsCard()) {
+            drawCard(canvas);
             drawMultiSpanLabel(canvas);
             drawDotIfNecessary(canvas);
             return;

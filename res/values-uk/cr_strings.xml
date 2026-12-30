@@ -599,4 +599,9 @@
     <string name="notification_dot_block_list_apps_title">Додатки без значків</string>
     <string name="notification_dot_block_list_apps_summary">Виберіть додатки, для яких приховати значки сповіщень</string>
     <string name="notification_dot_block_list_apps_count">Вибрано: %1$d</string>
+    <string name="action_enlarge">Збільшити</string>
+    <string name="action_minimize">Зменшити</string>
+    <string name="icon_frame_name">Змінити розмір значка %1$s</string>
+    <string name="icon_span_resized">Розмір значка змінено: ширина %1$d, висота %2$d</string>
+    <string name="reset_icon_size">Скинути розмір значка</string>
 </resources>
