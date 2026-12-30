@@ -305,6 +305,7 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
     private boolean mIsLoadingSuperIcon = false;
     private boolean mSuperIconLoadedWithTheme = false;
     private Boolean mSuperIconFgHasOpaquePlate = null;
+    private boolean mSuperIconUnavailable = false;
     private static final java.util.WeakHashMap<Bitmap, Bitmap> sMonetGlyphCache =
             new java.util.WeakHashMap<>();
     private List<WorkspaceItemInfo> mSuperIconShortcuts;
@@ -469,6 +470,7 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
         mSuperIconBadge = null;
         mSuperIconFgHasOpaquePlate = null;
         mIsLoadingSuperIcon = false;
+        mSuperIconUnavailable = false;
         mSuperIconShortcuts = null;
         mIsLoadingShortcuts = false;
         mActivePressedSlot = -1;
@@ -657,6 +659,7 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
         mSuperIconBadge = null;
         mSuperIconFgHasOpaquePlate = null;
         mIsLoadingSuperIcon = false;
+        mSuperIconUnavailable = false;
         List<WorkspaceItemInfo> cachedShortcuts = SuperIconShortcutHelper.getCachedShortcuts(info);
         mSuperIconShortcuts = (cachedShortcuts != null && !cachedShortcuts.isEmpty())
                 ? cachedShortcuts : null;
@@ -1776,12 +1779,13 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
     public void loadSuperIconDrawableIfNecessary() {
         if (!isMultiSpan() && !mIsResizePrepared) return;
         if (mSuperIconAdaptiveDrawable != null || mIsLoadingSuperIcon) return;
+        final boolean useTheme = isMonetThemeActive();
+        if (mSuperIconUnavailable && mSuperIconLoadedWithTheme == useTheme) return;
         final ItemInfo itemInfo = getTag() instanceof ItemInfo ? (ItemInfo) getTag() : null;
         if (itemInfo == null) return;
         mIsLoadingSuperIcon = true;
         final int w = getWidth() > 0 ? getWidth() : mIconSize;
         final int h = getHeight() > 0 ? getHeight() : mIconSize;
-        final boolean useTheme = isMonetThemeActive();
         final Context context = getContext();
         MODEL_EXECUTOR.getHandler().postAtFrontOfQueue(() -> {
             Pair<AdaptiveIconDrawable, Drawable> fullDrawable = null;
@@ -1799,7 +1803,12 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
                     mSuperIconBadge = result.second;
                     mSuperIconLoadedWithTheme = useTheme;
                     mSuperIconFgHasOpaquePlate = null;
+                    mSuperIconUnavailable = false;
                     invalidate();
+                } else if (getTag() == itemInfo) {
+                    // Do not ask for it again on every draw.
+                    mSuperIconLoadedWithTheme = useTheme;
+                    mSuperIconUnavailable = true;
                 }
             });
         });
@@ -2272,13 +2281,17 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
             drewAdaptiveFg = drawMonetExtractedAppGlyph(canvas, cx, cy, glyphTargetSize);
         }
         if (!drewAdaptiveFg && mIcon != null) {
-            Rect prevBounds = new Rect(mIcon.getBounds());
-            int iconLeft = Math.round(cx - glyphTargetSize / 2f);
-            int iconTop = Math.round(cy - glyphTargetSize / 2f);
-            mIcon.setBounds(iconLeft, iconTop, iconLeft + glyphTargetSize, iconTop + glyphTargetSize);
-            mIcon.draw(canvas);
-            if (mIconSize > 0) mIcon.setBounds(0, 0, mIconSize, mIconSize);
-            else mIcon.setBounds(prevBounds);
+            // Scale the canvas, new bounds would invalidate the view on every draw.
+            Rect iconBounds = mIcon.getBounds();
+            if (!iconBounds.isEmpty()) {
+                int save = canvas.save();
+                canvas.translate(cx, cy);
+                canvas.scale(glyphTargetSize / (float) iconBounds.width(),
+                        glyphTargetSize / (float) iconBounds.height());
+                canvas.translate(-iconBounds.exactCenterX(), -iconBounds.exactCenterY());
+                mIcon.draw(canvas);
+                canvas.restoreToCount(save);
+            }
         }
     }
 
