@@ -111,6 +111,8 @@ public abstract class ArrowPopup<T extends Context & ActivityContext>
     protected boolean mIsLeftAligned;
     protected boolean mIsAboveIcon;
     protected int mGravity;
+    /** Center of the target when the container is next to it, or -1. */
+    private int mSideTargetCenterY = -1;
 
     protected AnimatorSet mOpenCloseAnimator;
     protected boolean mDeferContainerRemoval;
@@ -530,6 +532,7 @@ public abstract class ArrowPopup<T extends Context & ActivityContext>
             // Put the container next to the icon, preferring the right side in ltr (left in rtl).
             int rightSide = leftAlignedX + iconWidth - insets.left;
             int leftSide = rightAlignedX - iconWidth - insets.left;
+            mSideTargetCenterY = fitsBesideTarget(mTempRect) ? mTempRect.centerY() : -1;
             if (!mIsRtl) {
                 if (rightSide + width < dragLayer.getRight()) {
                     x = rightSide;
@@ -570,6 +573,33 @@ public abstract class ArrowPopup<T extends Context & ActivityContext>
         }
     }
 
+    /** Whether the measured container has room to the left or to the right of the target. */
+    protected boolean fitsBesideTarget(Rect target) {
+        InsettableFrameLayout dragLayer = getPopupContainer();
+        Rect insets = dragLayer.getInsets();
+        int width = getMeasuredWidth() + getPaddingLeft() + getPaddingRight();
+        return target.right + width < dragLayer.getWidth() - insets.right
+                || target.left - width > insets.left;
+    }
+
+    /** Whether the measured container has room above, below or next to the target. */
+    protected boolean fitsAroundTarget() {
+        Rect target = new Rect();
+        getTargetObjectLocation(target);
+        InsettableFrameLayout dragLayer = getPopupContainer();
+        Rect insets = dragLayer.getInsets();
+        int visibleChildren = 0;
+        for (int i = getChildCount() - 1; i >= 0; --i) {
+            if (getChildAt(i).getVisibility() == VISIBLE) visibleChildren++;
+        }
+        int height = getMeasuredHeight() + Math.max(0, visibleChildren - 1) * mChildContainerMargin;
+        int bottom = dragLayer.getHeight() - insets.bottom;
+        int offset = mArrowHeight + mArrowOffsetVertical + getExtraVerticalOffset();
+        return target.top - offset - height > insets.top
+                || target.bottom + offset + height <= bottom
+                || (height <= bottom - insets.top && fitsBesideTarget(target));
+    }
+
     @Override
     protected void onLayout(boolean changed, int l, int t, int r, int b) {
         super.onLayout(changed, l, t, r, b);
@@ -588,7 +618,14 @@ public abstract class ArrowPopup<T extends Context & ActivityContext>
             mArrow.setVisibility(INVISIBLE);
         }
         if (Gravity.isVertical(mGravity)) {
-            setY(dragLayer.getHeight() / 2 - getMeasuredHeight() / 2);
+            int top = dragLayer.getHeight() / 2 - getMeasuredHeight() / 2;
+            int lowestTop = dragLayer.getHeight() - insets.bottom - getMeasuredHeight();
+            if (mSideTargetCenterY >= 0 && lowestTop >= insets.top) {
+                // Stay level with the icon as far as the screen allows.
+                top = Math.max(insets.top,
+                        Math.min(mSideTargetCenterY - getMeasuredHeight() / 2, lowestTop));
+            }
+            setY(top);
         }
         if (mBlurBackgroundHelper.isPopupBlurEnabled()) {
             applyPopupBlurToHierarchy();

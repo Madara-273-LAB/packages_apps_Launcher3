@@ -142,9 +142,54 @@ private constructor(
         deepShortcutCount: Int,
         systemShortcuts: List<SystemShortcut<*>>,
     ) {
+        addRows(deepShortcutCount, systemShortcuts, false)
+        if (canFitToIcon() && !fitsIcon()) {
+            // Too tall for the room around the icon: turn the system shortcuts into icons first,
+            // then leave out the last app shortcuts, so that the icon always stays visible.
+            if (getCollapsibleSystemShortcuts(systemShortcuts).size > 1) {
+                removeAllViews()
+                deepShortcuts.clear()
+                deepShortcutContainer = null
+                systemShortcutContainer = null
+                widgetContainer = null
+                addRows(deepShortcutCount, systemShortcuts, true)
+            }
+            hideShortcutsThatDoNotFit()
+        }
+        show()
+        loadAppShortcuts(itemInfo)
+    }
+
+    /** Other containers, such as the taskbar, get their size only after the popup is shown. */
+    private fun canFitToIcon() = mActivityContext is Launcher
+
+    private fun fitsIcon(): Boolean {
+        measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED)
+        return fitsAroundTarget()
+    }
+
+    private fun hideShortcutsThatDoNotFit() {
+        while (!fitsIcon()) {
+            val last = deepShortcuts.lastOrNull { it.visibility == VISIBLE } ?: return
+            last.visibility = GONE
+            if (deepShortcuts.none { it.visibility == VISIBLE }) {
+                deepShortcutContainer?.visibility = GONE
+            }
+        }
+    }
+
+    private fun addRows(
+        deepShortcutCount: Int,
+        systemShortcuts: List<SystemShortcut<*>>,
+        collapse: Boolean,
+    ) {
         containerWidth = resources.getDimensionPixelSize(R.dimen.bg_popup_item_width)
 
-        if (deepShortcutCount > 0) {
+        if (collapse) {
+            currentHeight = shortcutHeight + mChildContainerMargin
+            collapseEligibleSystemShortcutsIfOverThreshold(systemShortcuts)
+            if (deepShortcutCount > 0) addDeepShortcuts(deepShortcutCount, currentHeight)
+        } else if (deepShortcutCount > 0) {
             addAllShortcuts(deepShortcutCount, systemShortcuts)
         } else if (systemShortcuts.isNotEmpty()) {
             addSystemShortcuts(
@@ -153,8 +198,6 @@ private constructor(
                 R.layout.system_shortcut,
             )
         }
-        show()
-        loadAppShortcuts(itemInfo)
     }
 
     /** Animates and loads shortcuts on background thread for this popup container */
@@ -214,17 +257,23 @@ private constructor(
         systemShortcuts: List<SystemShortcut<*>>
     ) {
         val collapsibleSystemShortcuts = getCollapsibleSystemShortcuts(systemShortcuts)
-        // If total shortcuts over threshold, collapse system shortcuts to single row
-        addSystemShortcutsIconsOnly(collapsibleSystemShortcuts)
+        // If total shortcuts over threshold, collapse system shortcuts to a row of icons, or to
+        // more of them when a single one would be wider than the screen.
+        val iconSize = resources.getDimensionPixelSize(R.dimen.system_shortcut_header_icon_touch_size)
+        val iconsPerRow = max(MIN_ICONS_PER_ROW, (popupContainer.width - iconSize) / iconSize)
+        val rowCount = (collapsibleSystemShortcuts.size + iconsPerRow - 1) / iconsPerRow
+        val iconsInRow =
+            if (rowCount > 1) (collapsibleSystemShortcuts.size + rowCount - 1) / rowCount
+            else collapsibleSystemShortcuts.size
+        if (iconsInRow > 0) {
+            collapsibleSystemShortcuts.chunked(iconsInRow).forEach(::addSystemShortcutsIconsOnly)
+        }
+        if (rowCount > 1) currentHeight += (rowCount - 1) * (shortcutHeight + mChildContainerMargin)
         // May need to recalculate row width
         containerWidth =
             max(
                     containerWidth.toDouble(),
-                    (collapsibleSystemShortcuts.size *
-                            resources.getDimensionPixelSize(
-                                R.dimen.system_shortcut_header_icon_touch_size
-                            ))
-                        .toDouble(),
+                    (iconsInRow * iconSize).toDouble(),
                 )
                 .toInt()
         val nonCollapsibleSystemShortcuts =
@@ -240,6 +289,19 @@ private constructor(
             )
             currentHeight +=
                 ((shortcutHeight * nonCollapsibleSystemShortcuts.size) + mChildContainerMargin)
+        }
+        applyContainerWidth()
+    }
+
+    /** Makes all containers as wide as the row of icons, otherwise its icons stick out. */
+    private fun applyContainerWidth() {
+        for (i in 0..<childCount) {
+            val container = getChildAt(i) as? ViewGroup ?: continue
+            container.layoutParams.width = containerWidth
+            for (j in 0..<container.childCount) {
+                val row = container.getChildAt(j) as? DeepShortcutView ?: continue
+                row.layoutParams.width = containerWidth
+            }
         }
     }
 
@@ -350,6 +412,7 @@ private constructor(
     fun initializeWidgetShortcut(container: ViewGroup?, info: SystemShortcut<*>) {
         val view = initializeSystemShortcut(R.layout.system_shortcut, container, info, false)
         view.layoutParams.width = containerWidth
+        if (canFitToIcon()) hideShortcutsThatDoNotFit()
     }
 
     /**
@@ -457,6 +520,7 @@ private constructor(
 
     companion object {
         private const val SHORTCUT_COLLAPSE_THRESHOLD = 6
+        private const val MIN_ICONS_PER_ROW = 4
 
         /** Returns true if we can show the container. */
         @Deprecated("Left here since some dependent projects are using this method")
