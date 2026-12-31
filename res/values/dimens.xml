@@ -141,6 +141,8 @@
     <dimen name="all_apps_header_top_padding">36dp</dimen>
     <!-- Additional top padding to add when Floating Searchbar is enabled. -->
     <dimen name="all_apps_additional_top_padding_floating_search">16dp</dimen>
+    <!-- Space between the status bar and the sheet with all apps -->
+    <dimen name="all_apps_sheet_status_bar_gap">10dp</dimen>
     <!-- influences header protection drawn height below personal/work tabs -->
     <!-- if app icons are appearing above the protection rectangle, or if they are shifted below
          it and cropped at the top, try adjusting this -->

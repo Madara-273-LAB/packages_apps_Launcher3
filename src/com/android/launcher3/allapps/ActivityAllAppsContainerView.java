@@ -1541,7 +1541,11 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
 
         if (!grid.isVerticalBarLayout() || FeatureFlags.enableResponsiveWorkspace()) {
             int topPadding = grid.allAppsPadding.top;
-            if (isSearchBarFloating() && !grid.shouldShowAllAppsOnSheet(getContext())) {
+            if (grid.shouldShowAllAppsOnSheet(getContext())) {
+                // The dynamic island around the camera may reach below the status bar.
+                topPadding += getResources().getDimensionPixelSize(
+                        R.dimen.all_apps_sheet_status_bar_gap);
+            } else if (isSearchBarFloating()) {
                 topPadding += getResources().getDimensionPixelSize(
                         R.dimen.all_apps_additional_top_padding_floating_search);
             }
