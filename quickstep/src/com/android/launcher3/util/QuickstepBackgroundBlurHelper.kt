@@ -24,8 +24,6 @@ import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import android.provider.Settings
 import android.view.View
-import androidx.core.graphics.ColorUtils
-import com.android.internal.R as InternalR
 import com.android.internal.graphics.drawable.AxBlurCustomization
 import com.android.internal.graphics.drawable.AxBlurRimPainter
 import com.android.internal.graphics.drawable.BackgroundBlurDrawable
@@ -81,7 +79,7 @@ constructor(
                 radii.applyTo(this)
             } ?: return null
 
-        surface.setColor(blurSettings.resolveTint(context, getBlurSurfaceColor()))
+        surface.setColor(blurSettings.resolveSurfaceColor(context))
 
         return object : LayerDrawable(arrayOf(blurDrawable, surface)) {
             private val cornerRadii = radii.toArray()
@@ -225,7 +223,7 @@ constructor(
         if (!isPopupBlurEnabled() || fallbackColor == Color.TRANSPARENT) {
             return fallbackColor
         }
-        return customization.state.resolveTint(context, getBlurSurfaceColor())
+        return customization.state.resolveSurfaceColor(context)
     }
 
     private fun isDialogBlurEnabled(): Boolean =
@@ -238,18 +236,4 @@ constructor(
 
     private fun resolveDialogBlurRadius(state: AxBlurCustomization.State): Float =
         state.resolveRadius(context, popupBlurRadius)
-
-    private fun getBlurSurfaceColor(): Int {
-        val color =
-            try {
-                context.getColor(InternalR.color.surface_effect_0)
-            } catch (_: Exception) {
-                context.getColor(R.color.materialColorSurfaceContainer)
-            }
-        return if (Color.alpha(color) < 255) {
-            color
-        } else {
-            ColorUtils.setAlphaComponent(color, (0.60f * 255).toInt())
-        }
-    }
 }
