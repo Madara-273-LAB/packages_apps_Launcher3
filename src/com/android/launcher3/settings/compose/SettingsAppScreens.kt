@@ -657,7 +657,7 @@ class TrustAppsCompose(private val activity: TrustAppsActivity, private val secu
             }
         }
         if (helpVisible)
-            AlertDialog(
+            GlassAlertDialog(
                 onDismissRequest = { helpVisible = false },
                 title = {
                     Text(

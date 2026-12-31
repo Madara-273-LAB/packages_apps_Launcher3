@@ -58,6 +58,7 @@ import com.android.launcher3.Launcher
 import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.R
 import com.android.launcher3.graphics.ThemeManager
+import com.android.launcher3.settings.compose.GlassAlertDialog
 import com.android.launcher3.settings.compose.SettingsPreviewCard
 import com.android.launcher3.settings.compose.SettingsTopAppBar
 import com.android.launcher3.settings.compose.settingsSwitchColors
@@ -254,7 +255,7 @@ internal fun FolderCoverPicker(
     if (customInput) {
         var text by rememberSaveable { mutableStateOf("") }
         val value = FolderCover.emojiKey(text)
-        AlertDialog(
+        GlassAlertDialog(
             onDismissRequest = { customInput = false },
             title = { Text(stringResource(R.string.folder_cover_custom_emoji)) },
             text = {

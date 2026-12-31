@@ -98,7 +98,7 @@ internal fun SettingsDialog(pref: Preference, onDismiss: () -> Unit) {
                         stringResource(R.string.remove_all_views_from_home_screen_desc)
                     else -> pref.summary?.toString().orEmpty()
                 }
-            AlertDialog(
+            GlassAlertDialog(
                 onDismissRequest = onDismiss,
                 title = {
                     Text(

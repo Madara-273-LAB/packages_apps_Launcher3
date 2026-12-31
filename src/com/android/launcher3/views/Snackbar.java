@@ -21,7 +21,9 @@ import static android.view.accessibility.AccessibilityManager.FLAG_CONTENT_TEXT;
 
 import android.content.Context;
 import android.content.res.Resources;
+import android.graphics.Color;
 import android.graphics.Rect;
+import android.graphics.drawable.GradientDrawable;
 import android.util.AttributeSet;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -36,6 +38,7 @@ import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.R;
 import com.android.launcher3.compat.AccessibilityManagerCompat;
 import com.android.launcher3.dragndrop.DragLayer;
+import com.android.launcher3.util.BlurBackgroundHelper;
 
 /**
  * A toast-like UI at the bottom of the screen with a label, button action, and dismiss action.
@@ -99,6 +102,15 @@ public class Snackbar extends AbstractFloatingView {
         snackbar.mIsOpen = true;
         BaseDragLayer dragLayer = activity.getDragLayer();
         dragLayer.addView(snackbar);
+
+        BlurBackgroundHelper blurHelper = activity.getActivityComponent().getBlurBackgroundHelper();
+        boolean blur = blurHelper.isPopupBlurEnabled();
+        if (blur && snackbar.getBackground().mutate() instanceof GradientDrawable surface) {
+            // The same glass as the menu of an icon. A shadow would be seen through it.
+            surface.setColor(blurHelper.getPopupBlurSurfaceColor(Color.BLACK));
+            snackbar.setElevation(0);
+            blurHelper.applyPopupBlurBackground(snackbar);
+        }
 
         DragLayer.LayoutParams params = (DragLayer.LayoutParams) snackbar.getLayoutParams();
         params.gravity = Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM;
