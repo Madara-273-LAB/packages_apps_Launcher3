@@ -31,7 +31,11 @@ import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Outline;
+import android.graphics.Path;
+import android.graphics.Rect;
+import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.util.AttributeSet;
 import android.util.FloatProperty;
@@ -58,6 +62,7 @@ import com.android.launcher3.touch.BaseSwipeDetector;
 import com.android.launcher3.touch.SingleAxisSwipeDetector;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
@@ -141,6 +146,9 @@ public abstract class AbstractSlideInView<T extends Context & ActivityContext>
     private @Nullable Drawable mContentBackground;
     private @Nullable Drawable mBlurredContentBackground;
     private @Nullable View mContentBackgroundParentView;
+    private final Rect mContentBackgroundBounds = new Rect();
+    private final Path mGlassOutline = new Path();
+    private final float[] mGlassRadii = new float[8];
 
     protected final ViewOutlineProvider mViewOutlineProvider = new ViewOutlineProvider() {
         @Override
@@ -239,6 +247,14 @@ public abstract class AbstractSlideInView<T extends Context & ActivityContext>
             mBlurredContentBackground = mActivityContext.getActivityComponent()
                     .getBlurBackgroundHelper()
                     .createBottomSheetBlurBackground(mContentBackground, this);
+            if (mContentBackground instanceof GradientDrawable shape) {
+                final float[] radii = shape.getCornerRadii();
+                if (radii != null) {
+                    System.arraycopy(radii, 0, mGlassRadii, 0, mGlassRadii.length);
+                } else {
+                    Arrays.fill(mGlassRadii, shape.getCornerRadius());
+                }
+            }
         }
         if (mColorScrim != null) {
             getPopupContainer().addView(mColorScrim);
@@ -278,6 +294,32 @@ public abstract class AbstractSlideInView<T extends Context & ActivityContext>
         mTranslationShift = translationShift;
         mContent.setTranslationY(mTranslationShift * getShiftRange());
         invalidate();
+        invalidateBelowGlass();
+    }
+
+    private void invalidateBelowGlass() {
+        if (mBlurredContentBackground != null) getPopupContainer().invalidate();
+    }
+
+    /**
+     * Adds the glass of this sheet to {@code outline}, in the coordinates of the parent. The glass
+     * only blurs what is behind the window, so that views of the window under it would stay sharp.
+     *
+     * @return whether {@code child} has to be left out there.
+     */
+    boolean addGlassOver(View child, Path outline) {
+        if (mBlurredContentBackground == null || child == mColorScrim
+                || child instanceof ScrimView) {
+            return false;
+        }
+        updateContentBackgroundBounds();
+        if (mContentBackgroundBounds.isEmpty()) return false;
+        mGlassOutline.rewind();
+        mGlassOutline.addRoundRect(
+                new RectF(mContentBackgroundBounds), mGlassRadii, Path.Direction.CW);
+        mGlassOutline.transform(getMatrix());
+        outline.addPath(mGlassOutline, getLeft(), getTop());
+        return true;
     }
 
     @Override
@@ -344,6 +386,7 @@ public abstract class AbstractSlideInView<T extends Context & ActivityContext>
         mContent.setClipChildren(!mIsDismissInProgress);
         mContent.setClipToPadding(!mIsDismissInProgress);
         invalidate();
+        invalidateBelowGlass();
     }
 
     @Override
@@ -404,13 +447,18 @@ public abstract class AbstractSlideInView<T extends Context & ActivityContext>
         }
         Drawable background = mBlurredContentBackground != null
                 ? mBlurredContentBackground : mContentBackground;
-        background.setBounds(
+        updateContentBackgroundBounds();
+        background.setBounds(mContentBackgroundBounds);
+        background.draw(canvas);
+    }
+
+    private void updateContentBackgroundBounds() {
+        mContentBackgroundBounds.set(
                 mContentBackgroundParentView.getLeft(),
                 mContentBackgroundParentView.getTop() + (int) mContent.getTranslationY(),
                 mContentBackgroundParentView.getRight(),
                 mContentBackgroundParentView.getBottom()
                         + (mIsDismissInProgress ? getBottomOffsetPx() : 0));
-        background.draw(canvas);
     }
 
     /** Return extra space revealed during predictive back animation. */

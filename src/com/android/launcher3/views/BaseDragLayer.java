@@ -25,7 +25,9 @@ import static com.android.launcher3.Flags.enableSystemDrag;
 import static com.android.launcher3.util.window.RefreshRateTracker.getSingleFrameMs;
 
 import android.content.Context;
+import android.graphics.Canvas;
 import android.graphics.Insets;
+import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.util.AttributeSet;
@@ -58,6 +60,8 @@ import java.util.ArrayList;
  */
 public abstract class BaseDragLayer<T extends Context & ActivityContext>
         extends InsettableFrameLayout {
+
+    private final Path mGlassOverChild = new Path();
 
     public static final String TAG = "BaseDragLayer";
 
@@ -600,5 +604,28 @@ public abstract class BaseDragLayer<T extends Context & ActivityContext>
             return;
         }
         super.setOnDragListener(listener);
+    }
+
+    @Override
+    protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
+        if (!findGlassOver(child)) return super.drawChild(canvas, child, drawingTime);
+        final int save = canvas.save();
+        canvas.clipOutPath(mGlassOverChild);
+        final boolean more = super.drawChild(canvas, child, drawingTime);
+        canvas.restoreToCount(save);
+        return more;
+    }
+
+    /** Collects the glass of all sheets above {@code child}. */
+    private boolean findGlassOver(View child) {
+        boolean found = false;
+        for (int i = getChildCount() - 1; i >= 0; i--) {
+            final View above = getChildAt(i);
+            if (above == child) break;
+            if (!(above instanceof AbstractSlideInView<?> sheet)) continue;
+            if (!found) mGlassOverChild.rewind();
+            found |= sheet.addGlassOver(child, mGlassOverChild);
+        }
+        return found;
     }
 }
