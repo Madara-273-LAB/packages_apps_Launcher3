@@ -231,7 +231,7 @@ constructor(
             Settings.System.getInt(
                 context.contentResolver,
                 Settings.System.DIALOG_BLUR_ENABLED,
-                0,
+                1,
             ) != 0
 
     private fun resolveDialogBlurRadius(state: AxBlurCustomization.State): Float =
