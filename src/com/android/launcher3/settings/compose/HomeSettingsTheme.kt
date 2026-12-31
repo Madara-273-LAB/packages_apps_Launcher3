@@ -21,6 +21,7 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.DeviceFontFamilyName
@@ -36,7 +37,15 @@ fun HomeSettingsTheme(content: @Composable () -> Unit) {
     val context = LocalContext.current
     val dark = isSystemInDarkTheme()
     val baseColors = if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-    val colors = baseColors.copy(background = baseColors.surfaceContainer)
+    val glass = SettingsBackdrop(baseColors.surfaceContainer)
+    val colors =
+        baseColors.copy(
+            // The window below has the backdrop.
+            background = Color.Transparent,
+            surfaceBright =
+                if (glass) baseColors.surfaceBright.copy(alpha = if (dark) 0.52f else 0.62f)
+                else baseColors.surfaceBright,
+        )
     val typography =
         remember(context) {
             val base = Typography()

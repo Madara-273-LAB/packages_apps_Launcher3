@@ -19,66 +19,200 @@
     xmlns:launcher="http://schemas.android.com/apk/res-auto"
     xmlns:settings="http://schemas.android.com/apk/res/com.android.launcher3">
 
-    <SwitchPreferenceCompat
-        android:key="pref_allowRotation"
-        android:title="@string/allow_rotation_title"
-        android:summary="@string/allow_rotation_desc"
-        android:defaultValue="@bool/config_allowRotation"
-        android:persistent="true"
-        launcher:logIdOn="615"
-        launcher:logIdOff="616"
-        launcher:iconSpaceReserved="false" />
+    <PreferenceCategory
+        android:key="gestures_category"
+        android:title="@string/settings_gestures_category">
 
-    <SwitchPreferenceCompat
-        android:key="pref_navbar_burn_in_protection"
-        android:title="@string/navbar_burn_in_protection_title"
-        android:summary="@string/navbar_burn_in_protection_summary"
-        android:defaultValue="true"
-        android:persistent="true"
-        launcher:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
+            android:key="pref_sleep_gesture"
+            android:title="@string/pref_sleep_gesture_title"
+            android:summary="@string/pref_sleep_gesture_summary"
+            android:defaultValue="true"
+            android:persistent="true"
+            launcher:iconSpaceReserved="false" />
 
-    <com.android.launcher3.settings.preferences.CustomSeekBarPreference
-        android:key="pref_navbar_burn_in_interval"
-        android:title="@string/navbar_burn_in_interval_title"
-        android:persistent="true"
-        android:max="300"
-        android:defaultValue="60"
-        android:dependency="pref_navbar_burn_in_protection"
-        settings:min="15"
-        settings:units="s"
-        launcher:iconSpaceReserved="false" />
+        <SwitchPreferenceCompat
+            android:key="pref_sleep_gesture_haptic"
+            android:title="@string/pref_sleep_gesture_haptic_title"
+            android:summary="@string/pref_sleep_gesture_haptic_summary"
+            android:defaultValue="true"
+            android:persistent="true"
+            android:dependency="pref_sleep_gesture"
+            launcher:iconSpaceReserved="false" />
 
-    <Preference
-        android:key="pref_trust_apps"
-        android:title="@string/trust_apps_manager_name" />
+        <SwitchPreferenceCompat
+            android:key="pref_sleep_gesture_animation"
+            android:title="@string/pref_sleep_gesture_animation_title"
+            android:summary="@string/pref_sleep_gesture_animation_summary"
+            android:defaultValue="false"
+            android:persistent="true"
+            android:dependency="pref_sleep_gesture"
+            launcher:iconSpaceReserved="false" />
 
-    <Preference
-        android:key="pref_overscroll_settings"
-        android:title="@string/overscroll_settings_title"
-        android:summary="@string/overscroll_settings_summary"
-        launcher:iconSpaceReserved="false" />
+        <ListPreference
+            android:key="pref_sleep_gesture_animation_style"
+            android:title="@string/pref_sleep_gesture_animation_style_title"
+            android:summary="%s"
+            android:entries="@array/sleep_gesture_animation_style_entries"
+            android:entryValues="@array/sleep_gesture_animation_style_values"
+            android:defaultValue="suction"
+            android:persistent="true"
+            android:dependency="pref_sleep_gesture_animation"
+            launcher:iconSpaceReserved="false" />
 
-    <androidx.preference.PreferenceScreen
-        android:persistent="false"
-        android:title="@string/suggestion_pref_screen_title"
-        android:key="pref_suggestions"
-        android:summary="@string/suggestion_pref_screen_desc">
-        <intent android:action="android.settings.ACTION_CONTENT_SUGGESTIONS_SETTINGS" />
-    </androidx.preference.PreferenceScreen>
+        <Preference
+            android:key="pref_overscroll_settings"
+            android:title="@string/overscroll_settings_title"
+            android:summary="@string/overscroll_settings_summary"
+            launcher:iconSpaceReserved="false" />
 
-     <com.android.launcher3.settings.preferences.CustomSeekBarPreference
-        android:key="pref_blur_depth"
-        android:title="@string/background_blur_title"
-        android:summary="@string/background_blur_summary"
-        android:persistent="true"
-        android:max="175"
-        settings:min="0"
-        settings:units="px"
-        android:defaultValue="45" />
+    </PreferenceCategory>
 
-    <com.android.launcher3.settings.preference.RestartPreference
-        android:key="pref_restart"
-        android:title="@string/pref_restart_title"
-        android:summary="@string/pref_restart_summary" />
+    <PreferenceCategory
+        android:key="misc_animation_category"
+        android:title="@string/settings_animation_category">
+
+        <ListPreference
+            android:key="pref_workspace_page_transition"
+            android:title="@string/workspace_page_transition_title"
+            android:summary="%s"
+            android:entries="@array/workspace_page_transition_entries"
+            android:entryValues="@array/workspace_page_transition_values"
+            android:defaultValue="card"
+            android:persistent="true"
+            launcher:iconSpaceReserved="false" />
+
+        <ListPreference
+            android:key="pref_app_animation_speed"
+            android:title="@string/app_animation_speed_title"
+            android:summary="%s"
+            android:entries="@array/app_animation_speed_entries"
+            android:entryValues="@array/app_animation_speed_values"
+            android:defaultValue="normal"
+            android:persistent="true"
+            launcher:iconSpaceReserved="false" />
+
+        <SwitchPreferenceCompat
+            android:key="pref_app_launch_blur"
+            android:title="@string/pref_app_launch_blur_title"
+            android:summary="@string/pref_app_launch_blur_summary"
+            android:defaultValue="false"
+            android:persistent="true"
+            launcher:iconSpaceReserved="false" />
+
+        <SwitchPreferenceCompat
+            android:key="pref_icon_landing_impact"
+            android:title="@string/icon_landing_impact_title"
+            android:summary="@string/icon_landing_impact_summary"
+            android:defaultValue="false"
+            android:persistent="true"
+            launcher:iconSpaceReserved="false" />
+
+        <SwitchPreferenceCompat
+            android:key="pref_workspace_unlock_animation"
+            android:title="@string/workspace_unlock_animation_title"
+            android:summary="@string/workspace_unlock_animation_summary"
+            android:defaultValue="true"
+            android:persistent="true"
+            launcher:iconSpaceReserved="false" />
+
+        <ListPreference
+            android:key="pref_workspace_unlock_animation_style"
+            android:title="@string/workspace_unlock_animation_style_title"
+            android:summary="%s"
+            android:entries="@array/workspace_unlock_animation_style_entries"
+            android:entryValues="@array/workspace_unlock_animation_style_values"
+            android:defaultValue="coloros"
+            android:persistent="true"
+            android:dependency="pref_workspace_unlock_animation"
+            launcher:iconSpaceReserved="false" />
+
+        <com.android.launcher3.settings.preferences.CustomSeekBarPreference
+            android:key="pref_workspace_unlock_animation_speed"
+            android:title="@string/workspace_unlock_animation_speed_title"
+            android:persistent="true"
+            android:max="200"
+            settings:min="50"
+            settings:interval="10"
+            settings:units="%"
+            android:defaultValue="100"
+            android:dependency="pref_workspace_unlock_animation"
+            launcher:iconSpaceReserved="false" />
+
+        <com.android.launcher3.settings.preferences.CustomSeekBarPreference
+            android:key="pref_workspace_unlock_animation_intensity"
+            android:title="@string/workspace_unlock_animation_intensity_title"
+            android:persistent="true"
+            android:max="200"
+            settings:min="20"
+            settings:interval="10"
+            settings:units="%"
+            android:defaultValue="100"
+            android:dependency="pref_workspace_unlock_animation"
+            launcher:iconSpaceReserved="false" />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:key="misc_system_category"
+        android:title="@string/settings_system_category">
+
+        <SwitchPreferenceCompat
+            android:key="pref_allowRotation"
+            android:title="@string/allow_rotation_title"
+            android:summary="@string/allow_rotation_desc"
+            android:defaultValue="@bool/config_allowRotation"
+            android:persistent="true"
+            launcher:logIdOn="615"
+            launcher:logIdOff="616"
+            launcher:iconSpaceReserved="false" />
+
+        <SwitchPreferenceCompat
+            android:key="pref_navbar_burn_in_protection"
+            android:title="@string/navbar_burn_in_protection_title"
+            android:summary="@string/navbar_burn_in_protection_summary"
+            android:defaultValue="true"
+            android:persistent="true"
+            launcher:iconSpaceReserved="false" />
+
+        <com.android.launcher3.settings.preferences.CustomSeekBarPreference
+            android:key="pref_navbar_burn_in_interval"
+            android:title="@string/navbar_burn_in_interval_title"
+            android:persistent="true"
+            android:max="300"
+            android:defaultValue="60"
+            android:dependency="pref_navbar_burn_in_protection"
+            settings:min="15"
+            settings:units="s"
+            launcher:iconSpaceReserved="false" />
+
+        <com.android.launcher3.settings.preferences.CustomSeekBarPreference
+            android:key="pref_blur_depth"
+            android:title="@string/background_blur_title"
+            android:summary="@string/background_blur_summary"
+            android:persistent="true"
+            android:max="175"
+            settings:min="0"
+            settings:units="px"
+            android:defaultValue="45" />
+
+        <Preference
+            android:key="pref_trust_apps"
+            android:title="@string/trust_apps_manager_name" />
+
+        <androidx.preference.PreferenceScreen
+            android:persistent="false"
+            android:title="@string/suggestion_pref_screen_title"
+            android:key="pref_suggestions"
+            android:summary="@string/suggestion_pref_screen_desc">
+            <intent android:action="android.settings.ACTION_CONTENT_SUGGESTIONS_SETTINGS" />
+        </androidx.preference.PreferenceScreen>
+
+        <com.android.launcher3.settings.preference.RestartPreference
+            android:key="pref_restart"
+            android:title="@string/pref_restart_title"
+            android:summary="@string/pref_restart_summary" />
+
+    </PreferenceCategory>
 
 </androidx.preference.PreferenceScreen>

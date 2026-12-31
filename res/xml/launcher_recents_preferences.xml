@@ -21,7 +21,59 @@
 
     <PreferenceCategory
         android:key="recents_category_general"
-        android:title="@string/general_category_title">
+        android:title="@string/settings_cards_category">
+
+        <ListPreference
+            android:key="pref_recents_style"
+            android:title="@string/recents_style_title"
+            android:entries="@array/recents_styles_entries"
+            android:entryValues="@array/recents_styles_values"
+            android:defaultValue="default"
+            android:persistent="true"
+            android:summary="%s"
+            launcher:iconSpaceReserved="false" />
+
+        <ListPreference
+            android:key="pref_recents_overview_style"
+            android:title="@string/recents_overview_style_title"
+            android:entries="@array/recents_overview_style_entries"
+            android:entryValues="@array/recents_overview_style_values"
+            android:defaultValue="new"
+            android:persistent="true"
+            android:summary="%s"
+            launcher:iconSpaceReserved="false" />
+
+        <com.android.launcher3.settings.preferences.CustomSeekBarPreference
+            android:key="pref_recents_task_corner_radius"
+            android:title="@string/recents_task_corner_radius_title"
+            android:persistent="true"
+            android:max="50"
+            android:defaultValue="26"
+            settings:min="0"
+            settings:units="dp"
+            settings:defaultValueText="@string/recents_task_corner_radius_default" />
+
+        <com.android.launcher3.settings.preferences.CustomSeekBarPreference
+            android:key="pref_recents_opacity"
+            android:title="@string/background_opacity_title"
+            android:persistent="true"
+            android:max="100"
+            android:min="0"
+            settings:units="%"
+            android:defaultValue="40" />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:key="recents_gestures_category"
+        android:title="@string/settings_gestures_category">
+
+        <SwitchPreferenceCompat
+            android:key="pref_swipe_down_to_lock"
+            android:title="@string/swipe_down_to_lock_title"
+            android:summary="@string/swipe_down_to_lock_summary"
+            android:defaultValue="false"
+            launcher:iconSpaceReserved="false" />
 
         <SwitchPreferenceCompat
             android:key="pref_recents_scroll_vibrate"
@@ -56,51 +108,32 @@
             android:max="50"
             android:dependency="pref_start_freeform_by_gesture"
             launcher:iconSpaceReserved="false" />
-	
-	<ListPreference
-            android:key="pref_recents_style"
-            android:title="@string/recents_style_title"
-            android:entries="@array/recents_styles_entries"
-            android:entryValues="@array/recents_styles_values"
-            android:defaultValue="default"
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:key="recents_category_actions"
+        android:title="@string/settings_buttons_category">
+
+        <SwitchPreferenceCompat
+            android:key="pref_recents_screenshot"
+            android:title="@string/recents_screenshot_title"
+            android:defaultValue="true"
             android:persistent="true"
-            android:summary="%s"
             launcher:iconSpaceReserved="false" />
 
         <SwitchPreferenceCompat
-            android:key="pref_swipe_down_to_lock"
-            android:title="@string/swipe_down_to_lock_title"
-            android:summary="@string/swipe_down_to_lock_summary"
-            android:defaultValue="false"
+            android:key="pref_recents_lens"
+            android:title="@string/recents_lens_title"
+            android:defaultValue="true"
+            android:persistent="true"
             launcher:iconSpaceReserved="false" />
 
-        <com.android.launcher3.settings.preferences.CustomSeekBarPreference
-            android:key="pref_recents_opacity"
-            android:title="@string/background_opacity_title"
+        <SwitchPreferenceCompat
+            android:key="pref_recents_clear_all"
+            android:title="@string/recents_clear_all_title"
+            android:defaultValue="true"
             android:persistent="true"
-            android:max="100"
-            android:min="0"
-            settings:units="%"
-            android:defaultValue="40" />
-
-        <com.android.launcher3.settings.preferences.CustomSeekBarPreference
-            android:key="pref_recents_task_corner_radius"
-            android:title="@string/recents_task_corner_radius_title"
-            android:persistent="true"
-            android:max="50"
-            android:defaultValue="26"
-            settings:min="0"
-            settings:units="dp"
-            settings:defaultValueText="@string/recents_task_corner_radius_default" />
-
-        <ListPreference
-            android:key="pref_recents_overview_style"
-            android:title="@string/recents_overview_style_title"
-            android:entries="@array/recents_overview_style_entries"
-            android:entryValues="@array/recents_overview_style_values"
-            android:defaultValue="new"
-            android:persistent="true"
-            android:summary="%s"
             launcher:iconSpaceReserved="false" />
 
         <SwitchPreferenceCompat
@@ -128,29 +161,4 @@
 
     </PreferenceCategory>
 
-    <PreferenceCategory
-        android:key="recents_category_actions"
-        android:title="@string/actions_category_title">
-
-        <SwitchPreferenceCompat
-            android:key="pref_recents_screenshot"
-            android:title="@string/recents_screenshot_title"
-            android:defaultValue="true"
-            android:persistent="true"
-            launcher:iconSpaceReserved="false" />
-
-        <SwitchPreferenceCompat
-            android:key="pref_recents_lens"
-            android:title="@string/recents_lens_title"
-            android:defaultValue="true"
-            android:persistent="true"
-            launcher:iconSpaceReserved="false" />
-
-        <SwitchPreferenceCompat
-            android:key="pref_recents_clear_all"
-            android:title="@string/recents_clear_all_title"
-            android:defaultValue="true"
-            android:persistent="true"
-            launcher:iconSpaceReserved="false" />
-    </PreferenceCategory>
 </androidx.preference.PreferenceScreen>

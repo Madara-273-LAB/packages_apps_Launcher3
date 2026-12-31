@@ -133,7 +133,7 @@ internal fun FolderCoverPicker(
     val symbols = showSymbols ?: CoverSymbol.entries.any { it.key == activeGlyph }
     val canEdit = !saveState.saving && !saveState.saved
     val backgroundChanged = current != null && preview?.useFolderBackground != current?.useFolderBackground
-    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val scroll = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         containerColor = MaterialTheme.colorScheme.background,
@@ -194,7 +194,7 @@ internal fun FolderCoverPicker(
                 }
                 if (activeGlyph != null) {
                     item(key = "folderBackground", span = { GridItemSpan(maxLineSpan) }) {
-                        Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
+                        Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceBright) {
                             Row(
                                 Modifier.fillMaxWidth().toggleable(
                                     value = useFolderBackground,

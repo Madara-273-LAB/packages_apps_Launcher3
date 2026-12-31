@@ -210,7 +210,7 @@ internal fun SettingsSearchResultRow(
                 contentColor = MaterialTheme.colorScheme.onSurface,
             ) {
                 Icon(
-                    settingsCategoryIcon(result.category),
+                    settingsIcon(result.key),
                     null,
                     Modifier.padding(12.dp).size(24.dp),
                 )

@@ -383,6 +383,10 @@ public class CustomSeekBarPreference extends Preference implements SeekBar.OnSee
     public int getDefaultValue() { return mDefaultValue; }
     public boolean hasDefaultValue() { return mDefaultValueExists; }
     public String formatValue(int value) { return getTextValue(value); }
+    /** The value as a number, also when it has a name of its own. */
+    public String formatNumber(int value) {
+        return (mShowSign && value > 0 ? "+" : "") + value + mUnits;
+    }
 
     /** Commit a Compose slider gesture once, using the same validation and storage as the view. */
     public void commitValue(int value) {

@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 @file:OptIn(
+    androidx.compose.foundation.layout.ExperimentalLayoutApi::class,
     androidx.compose.material3.ExperimentalMaterial3Api::class,
     androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class,
 )
@@ -18,8 +19,8 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
@@ -33,6 +34,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -47,7 +49,6 @@ import com.android.launcher3.R
 import com.android.launcher3.customization.IconDatabase
 import com.android.launcher3.customization.IconSurface
 import com.android.launcher3.graphics.ThemeManager
-import com.android.launcher3.icons.BitmapInfo.Companion.FLAG_NO_BADGE
 import com.android.launcher3.lineage.trust.TrustAppsActivity
 import com.android.launcher3.lineage.trust.db.TrustComponent
 import com.android.launcher3.settings.ComposeSettingsActivity
@@ -82,10 +83,31 @@ private fun AppListScaffold(
     title: String,
     onBack: () -> Unit,
     actions: @Composable RowScope.() -> Unit = {},
+    stage: (@Composable () -> Unit)? = null,
     content: LazyListScope.(String) -> Unit,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
-    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val state = rememberLazyListState()
+    // A short list leaves its room to the ring, the search needs all of it.
+    val ring =
+        stage != null &&
+            query.isEmpty() &&
+            !WindowInsets.isImeVisible &&
+            LocalConfiguration.current.screenHeightDp >= 600
+    val height by remember {
+        derivedStateOf {
+            val info = state.layoutInfo
+            val last = info.visibleItemsInfo.lastOrNull()
+            when {
+                last == null -> 0f
+                state.canScrollForward || state.canScrollBackward -> Float.MAX_VALUE
+                else ->
+                    (last.offset + last.size - info.viewportStartOffset + info.afterContentPadding)
+                        .toFloat()
+            }
+        }
+    }
+    val scroll = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
         containerColor = MaterialTheme.colorScheme.background,
@@ -100,28 +122,36 @@ private fun AppListScaffold(
             )
         },
     ) { padding ->
-        Box(
-            Modifier.fillMaxSize()
-                .padding(padding)
-                .consumeWindowInsets(padding)
-                .then(settingsEntryMotion()),
-            contentAlignment = Alignment.TopCenter,
-        ) {
-            LazyColumn(
-                Modifier.widthIn(max = 840.dp).fillMaxSize(),
-                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                item("search") {
-                    SettingsSearchField(
-                        query,
-                        { query = it },
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
-                    )
+        StageLayout(
+            listHeight = { if (ring) height else Float.MAX_VALUE },
+            stage = { if (ring) stage?.invoke() },
+            list = {
+                Box(contentAlignment = Alignment.TopCenter) {
+                    LazyColumn(
+                        Modifier.widthIn(max = 840.dp).fillMaxSize(),
+                        state,
+                        contentPadding =
+                            PaddingValues(start = 12.dp, top = 8.dp, end = 12.dp, bottom = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        item("search") {
+                            SettingsSearchField(
+                                query,
+                                { query = it },
+                                modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
+                            )
+                        }
+                        content(query.trim())
+                    }
                 }
-                content(query.trim())
-            }
-        }
+            },
+            modifier =
+                Modifier.fillMaxSize()
+                    .padding(padding)
+                    .consumeWindowInsets(padding)
+                    .then(settingsEntryMotion()),
+            minHeight = if (ring) StageMinHeight else 0.dp,
+        )
     }
 }
 
@@ -348,24 +378,6 @@ private fun IconPacksScreen(onBack: () -> Unit, surface: IconSurface) {
         remember(selected, revision, shapeRevision) {
             IconDatabase.getPack(context, surface) != IconDatabase.VALUE_DEFAULT
         }
-    val preview by
-        produceState<List<Drawable>>(emptyList(), selected, revision, reshape, shapeRevision) {
-            val apps = loadPreviewApps(context.applicationContext, 8, surface)
-            val theme = ThemeManager.INSTANCE.get(context)
-            value =
-                apps.map { app ->
-                    val flags =
-                        app.resolveIconCreationFlags(
-                            context,
-                            FLAG_NO_BADGE or surface.getThemeFlag(context),
-                        )
-                    app.bitmap.newIcon(
-                        context,
-                        flags,
-                        if (app.supportsCustomShapes(flags)) theme.iconShapeData.value else null,
-                    )
-                }
-        }
     AppListScaffold(
         stringResource(
             if (surface == IconSurface.DRAWER) R.string.icon_pack_drawer_title
@@ -373,8 +385,14 @@ private fun IconPacksScreen(onBack: () -> Unit, surface: IconSurface) {
         ),
         onBack,
         actions = {
-            IconButton(
+            FilledTonalIconButton(
                 shapes = IconButtonDefaults.shapes(),
+                modifier = Modifier.padding(end = 12.dp).size(48.dp),
+                colors =
+                    IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceBright,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                    ),
                 onClick = {
                     val intent =
                         PackageManagerHelper.getMarketSearchIntent(
@@ -390,6 +408,16 @@ private fun IconPacksScreen(onBack: () -> Unit, surface: IconSurface) {
                 },
             ) {
                 Icon(Icons.Rounded.Add, stringResource(R.string.icon_pack_add))
+            }
+        },
+        stage = {
+            SettingsStage(null, emptyList(), {}) {
+                SettingsLivePreview(
+                    if (surface == IconSurface.DRAWER) PreviewScene.DRAWER else PreviewScene.HOME,
+                    LauncherPrefs.getPrefs(context),
+                    emptyMap(),
+                    listOf(selected, reshape, revision).hashCode(),
+                )
             }
         },
     ) { query ->
@@ -431,17 +459,6 @@ private fun IconPacksScreen(onBack: () -> Unit, surface: IconSurface) {
                             enabled = hasPack,
                             colors = settingsSwitchColors(),
                         )
-                    }
-                }
-            }
-        if (query.isEmpty() && preview.isNotEmpty())
-            item("preview") {
-                SettingsPreviewCard {
-                    LazyRow(
-                        contentPadding = PaddingValues(24.dp),
-                        horizontalArrangement = Arrangement.spacedBy(18.dp),
-                    ) {
-                        items(preview) { AppIcon(it) }
                     }
                 }
             }
@@ -499,18 +516,18 @@ private fun AppChoiceRow(
         modifier = modifier,
         shape = MaterialTheme.shapes.large,
         color =
-            if (selected) MaterialTheme.colorScheme.secondaryContainer
+            if (selected) MaterialTheme.colorScheme.primaryContainer
             else MaterialTheme.colorScheme.surfaceBright,
     ) {
         Row(
             Modifier.fillMaxWidth()
-                .heightIn(min = 88.dp)
-                .padding(horizontal = 18.dp, vertical = 12.dp),
+                .heightIn(min = 64.dp)
+                .padding(horizontal = 14.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             if (app.icon != null) AppIcon(app.icon)
-            else Icon(Icons.Rounded.Palette, null, Modifier.size(48.dp))
+            else Icon(Icons.Rounded.Palette, null, Modifier.size(42.dp))
             Text(
                 app.label,
                 Modifier.weight(1f),
@@ -530,7 +547,7 @@ private fun AppIcon(drawable: Drawable) {
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             }
         },
-        modifier = Modifier.size(48.dp),
+        modifier = Modifier.size(42.dp),
         update = { it.setImageDrawable(drawable) },
     )
 }

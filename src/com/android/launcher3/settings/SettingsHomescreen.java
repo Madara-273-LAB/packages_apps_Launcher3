@@ -33,7 +33,6 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.preference.Preference;
-import androidx.preference.PreferenceCategory;
 import androidx.preference.PreferenceGroup;
 import androidx.preference.PreferenceScreen;
 import androidx.preference.SwitchPreferenceCompat;
@@ -51,13 +50,11 @@ import com.android.launcher3.settings.preferences.CustomSeekBarPreference;
 import com.android.launcher3.smartspace.SmartspaceEvent;
 import com.android.launcher3.notification.NotificationListener;
 import com.android.launcher3.util.SettingsCache;
-import com.android.launcher3.util.VibratorWrapper;
 
 /**
  * Settings activity for Launcher.
  */
-public class SettingsHomescreen extends ComposeSettingsActivity
-        implements SharedPreferences.OnSharedPreferenceChangeListener {
+public class SettingsHomescreen extends ComposeSettingsActivity {
 
     public static final String EXTRA_FRAGMENT_ARGS = ":settings:fragment_args";
 
@@ -97,50 +94,6 @@ public class SettingsHomescreen extends ComposeSettingsActivity
             // Display the fragment as the main content.
             fm.beginTransaction().replace(R.id.content_frame, f).commit();
         }
-        LauncherPrefs.getPrefs(this).registerOnSharedPreferenceChangeListener(this);
-    }
-
-    @Override
-    public void onDestroy() {
-        super.onDestroy();
-        LauncherPrefs.getPrefs(this).unregisterOnSharedPreferenceChangeListener(this);
-    }
-
-    @Override
-    public void onSharedPreferenceChanged(SharedPreferences sharedPreferences, String key) {
-        if (LauncherPrefs.DOCK_SEARCH.getSharedPrefKey().equals(key) ||
-                LauncherPrefs.DOCK_SEARCH_WIDGET.getSharedPrefKey().equals(key) ||
-                LauncherPrefs.DOCK_SEARCH_WIDGET_PENDING_CONFIG.getSharedPrefKey().equals(key) ||
-                LauncherPrefs.COMPACT_SEARCH_BAR.getSharedPrefKey().equals(key) ||
-                LauncherPrefs.COMPACT_SEARCH_BAR_ACTION.getSharedPrefKey().equals(key) ||
-                LauncherPrefs.QSB_STYLE_GOOGLE.getSharedPrefKey().equals(key) ||
-                LauncherPrefs.DOCK_THEME.getSharedPrefKey().equals(key) ||
-                LauncherPrefs.SEARCH_RADIUS_SIZE.getSharedPrefKey().equals(key) ||
-                LauncherPrefs.DOCK_MUSIC_SEARCH.getSharedPrefKey().equals(key) ||
-                LauncherPrefs.DOCK_UNIVERSAL_SEARCH.getSharedPrefKey().equals(key) ||
-                LauncherPrefs.HOTSEAT_QSB_OPACITY.getSharedPrefKey().equals(key) ||
-                LauncherPrefs.HOTSEAT_QSB_STROKE_WIDTH.getSharedPrefKey().equals(key) ||
-                LauncherPrefs.HOTSEAT_QSB_HEIGHT.getSharedPrefKey().equals(key) ||
-                LauncherPrefs.SHOW_STATUS_BAR.getSharedPrefKey().equals(key) ||
-                LauncherPrefs.SHORT_PARALLAX.getSharedPrefKey().equals(key) ||
-                LauncherPrefs.SINGLE_PAGE_CENTER.getSharedPrefKey().equals(key) ||
-                LauncherPrefs.DARK_STATUS_BAR.getSharedPrefKey().equals(key) ||
-                LauncherPrefs.SHOW_QUICKSPACE.getSharedPrefKey().equals(key) ||
-                LauncherPrefs.SHOW_QUICKSPACE_ALT.getSharedPrefKey().equals(key) ||
-                LauncherPrefs.QUICKSPACE_UI_STYLE.getSharedPrefKey().equals(key) ||
-                LauncherPrefs.QUICKSPACE_CLOCK_SYSTEM_FONT.getSharedPrefKey().equals(key) ||
-                LauncherPrefs.SHOW_QUICKSPACE_PSONALITY.getSharedPrefKey().equals(key) ||
-                LauncherPrefs.SHOW_QUICKSPACE_NOWPLAYING.getSharedPrefKey().equals(key) ||
-                LauncherPrefs.SHOW_QUICKSPACE_WEATHER.getSharedPrefKey().equals(key) ||
-                LauncherPrefs.SHOW_QUICKSPACE_WEATHER_CITY.getSharedPrefKey().equals(key) ||
-                LauncherPrefs.SHOW_QUICKSPACE_WEATHER_PROVIDER.getSharedPrefKey().equals(key) ||
-                LauncherPrefs.SHOW_QUICKSPACE_WEATHER_TEXT.getSharedPrefKey().equals(key) ||
-                LauncherPrefs.AUTO_HIDE_DOTS.getSharedPrefKey().equals(key) ||
-                LauncherPrefs.HOTSEAT_BOTTOM_SPACE_DEFAULT.getSharedPrefKey().equals(key) ||
-                LauncherPrefs.DOCK_CUSTOM_ICON_COUNT.getSharedPrefKey().equals(key) ||
-                LauncherPrefs.DOCK_ICON_COUNT.getSharedPrefKey().equals(key)) {
-            LauncherAppState.INSTANCE.executeIfCreated(app -> app.setNeedsRestart());
-        }
     }
 
     /**
@@ -152,7 +105,6 @@ public class SettingsHomescreen extends ComposeSettingsActivity
         private boolean mRestartOnResume = false;
 
         private static final String KEY_MINUS_ONE = "pref_enable_minus_one";
-        private static final String KEY_GENERAL_CATEGORY = "general_category";
         private static final String KEY_CLEAR_HOME_SCREEN = "pref_clear_home_screen";
 
         private Preference mShowGoogleAppPref;
@@ -163,6 +115,43 @@ public class SettingsHomescreen extends ComposeSettingsActivity
         private Preference mNotificationPermissionPref;
         private static final int REQUEST_SMARTSPACE_CALENDAR = 42;
         private static final int REQUEST_SMARTSPACE_BLUETOOTH = 43;
+
+        @Override
+        public void onSettingChanged(@Nullable String key) {
+            if (LauncherPrefs.DOCK_SEARCH.getSharedPrefKey().equals(key) ||
+                    LauncherPrefs.DOCK_SEARCH_WIDGET.getSharedPrefKey().equals(key) ||
+                    LauncherPrefs.DOCK_SEARCH_WIDGET_PENDING_CONFIG.getSharedPrefKey().equals(key) ||
+                    LauncherPrefs.COMPACT_SEARCH_BAR.getSharedPrefKey().equals(key) ||
+                    LauncherPrefs.COMPACT_SEARCH_BAR_ACTION.getSharedPrefKey().equals(key) ||
+                    LauncherPrefs.QSB_STYLE_GOOGLE.getSharedPrefKey().equals(key) ||
+                    LauncherPrefs.DOCK_THEME.getSharedPrefKey().equals(key) ||
+                    LauncherPrefs.SEARCH_RADIUS_SIZE.getSharedPrefKey().equals(key) ||
+                    LauncherPrefs.DOCK_MUSIC_SEARCH.getSharedPrefKey().equals(key) ||
+                    LauncherPrefs.DOCK_UNIVERSAL_SEARCH.getSharedPrefKey().equals(key) ||
+                    LauncherPrefs.HOTSEAT_QSB_OPACITY.getSharedPrefKey().equals(key) ||
+                    LauncherPrefs.HOTSEAT_QSB_STROKE_WIDTH.getSharedPrefKey().equals(key) ||
+                    LauncherPrefs.HOTSEAT_QSB_HEIGHT.getSharedPrefKey().equals(key) ||
+                    LauncherPrefs.SHOW_STATUS_BAR.getSharedPrefKey().equals(key) ||
+                    LauncherPrefs.SHORT_PARALLAX.getSharedPrefKey().equals(key) ||
+                    LauncherPrefs.SINGLE_PAGE_CENTER.getSharedPrefKey().equals(key) ||
+                    LauncherPrefs.DARK_STATUS_BAR.getSharedPrefKey().equals(key) ||
+                    LauncherPrefs.SHOW_QUICKSPACE.getSharedPrefKey().equals(key) ||
+                    LauncherPrefs.SHOW_QUICKSPACE_ALT.getSharedPrefKey().equals(key) ||
+                    LauncherPrefs.QUICKSPACE_UI_STYLE.getSharedPrefKey().equals(key) ||
+                    LauncherPrefs.QUICKSPACE_CLOCK_SYSTEM_FONT.getSharedPrefKey().equals(key) ||
+                    LauncherPrefs.SHOW_QUICKSPACE_PSONALITY.getSharedPrefKey().equals(key) ||
+                    LauncherPrefs.SHOW_QUICKSPACE_NOWPLAYING.getSharedPrefKey().equals(key) ||
+                    LauncherPrefs.SHOW_QUICKSPACE_WEATHER.getSharedPrefKey().equals(key) ||
+                    LauncherPrefs.SHOW_QUICKSPACE_WEATHER_CITY.getSharedPrefKey().equals(key) ||
+                    LauncherPrefs.SHOW_QUICKSPACE_WEATHER_PROVIDER.getSharedPrefKey().equals(key) ||
+                    LauncherPrefs.SHOW_QUICKSPACE_WEATHER_TEXT.getSharedPrefKey().equals(key) ||
+                    LauncherPrefs.AUTO_HIDE_DOTS.getSharedPrefKey().equals(key) ||
+                    LauncherPrefs.HOTSEAT_BOTTOM_SPACE_DEFAULT.getSharedPrefKey().equals(key) ||
+                    LauncherPrefs.DOCK_CUSTOM_ICON_COUNT.getSharedPrefKey().equals(key) ||
+                    LauncherPrefs.DOCK_ICON_COUNT.getSharedPrefKey().equals(key)) {
+                LauncherAppState.INSTANCE.executeIfCreated(app -> app.setNeedsRestart());
+            }
+        }
 
         @Override
         public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -203,21 +192,12 @@ public class SettingsHomescreen extends ComposeSettingsActivity
             updateAutoAddIconsPreferenceState();
             setupDockIconCountPrefs();
 
-            if (!VibratorWrapper.INSTANCE.get(getContext()).hasVibrator()) {
-                PreferenceCategory generalCategory = (PreferenceCategory) findPreference(KEY_GENERAL_CATEGORY);
-                Preference d2SHaptic = screen.findPreference(LauncherPrefs.SLEEP_GESTURE_HAPTIC.getSharedPrefKey());
-                if (generalCategory != null && d2SHaptic != null) {
-                    generalCategory.removePreference(d2SHaptic);
-                }
-            }
-
             if (getActivity() != null && !TextUtils.isEmpty(getPreferenceScreen().getTitle())) {
                 getActivity().setTitle(getPreferenceScreen().getTitle());
             }
 
             updateQsbStylePrefs();
             updateQuickspaceClockColorPrefs();
-            updateUnlockAnimationPrefs();
 
             getPreferenceManager().getSharedPreferences()
                     .registerOnSharedPreferenceChangeListener(this);
@@ -268,7 +248,6 @@ public class SettingsHomescreen extends ComposeSettingsActivity
             }
             updateQsbStylePrefs();
             updateQuickspaceClockColorPrefs();
-            updateUnlockAnimationPrefs();
             LauncherPrefs.getPrefs(getContext())
                     .registerOnSharedPreferenceChangeListener(mPrefListener);
         }
@@ -290,11 +269,6 @@ public class SettingsHomescreen extends ComposeSettingsActivity
                     }
                     if (LauncherPrefs.QUICKSPACE_UI_STYLE.getSharedPrefKey().equals(key)) {
                         updateQuickspaceClockColorPrefs();
-                    }
-                    if (LauncherPrefs.WORKSPACE_UNLOCK_ANIMATION.getSharedPrefKey().equals(key)
-                            || LauncherPrefs.WORKSPACE_UNLOCK_ANIMATION_STYLE.getSharedPrefKey()
-                                    .equals(key)) {
-                        updateUnlockAnimationPrefs();
                     }
                 };
 
@@ -329,6 +303,7 @@ public class SettingsHomescreen extends ComposeSettingsActivity
             Preference pref = findPreference(key);
             if (pref != null) {
                 pref.setEnabled(enabled);
+                pref.setVisible(enabled);
             }
         }
 
@@ -388,25 +363,6 @@ public class SettingsHomescreen extends ComposeSettingsActivity
         }
 
         private void setQuickspacePrefVisible(String key, boolean visible) {
-            Preference pref = findPreference(key);
-            if (pref != null) {
-                pref.setVisible(visible);
-            }
-        }
-
-        private void updateUnlockAnimationPrefs() {
-            if (getContext() == null) {
-                return;
-            }
-            boolean isIos = LauncherPrefs.WORKSPACE_UNLOCK_STYLE_IOS.equals(
-                    LauncherPrefs.WORKSPACE_UNLOCK_ANIMATION_STYLE.get(getContext()));
-            setPrefVisible(
-                    LauncherPrefs.WORKSPACE_UNLOCK_ANIMATION_SPEED.getSharedPrefKey(), isIos);
-            setPrefVisible(
-                    LauncherPrefs.WORKSPACE_UNLOCK_ANIMATION_INTENSITY.getSharedPrefKey(), isIos);
-        }
-
-        private void setPrefVisible(String key, boolean visible) {
             Preference pref = findPreference(key);
             if (pref != null) {
                 pref.setVisible(visible);

@@ -27,13 +27,13 @@
 
     <!-- Categories -->
     <string name="home_category_title">Головний екран</string>
-    <string name="home_category_summary">Налаштування панелі Google та іншого</string>
+    <string name="home_category_summary">Док, віджети, пошук та «Огляд»</string>
     <string name="icons_category_title">Іконки</string>
-    <string name="icons_category_summary">Зміна розміру іконок та інше</string>
+    <string name="icons_category_summary">Набір, форма та розмір</string>
     <string name="app_drawer_category_title">Меню додатків</string>
-    <string name="app_drawer_category_summary">Налаштування меню додатків</string>
+    <string name="app_drawer_category_summary">Стиль, пошук і закріплені додатки</string>
     <string name="recents_category_title">Нещодавні</string>
-    <string name="recents_category_summary">Оновлення екрана огляду</string>
+    <string name="recents_category_summary">Картки та кнопки огляду</string>
     <string name="misc_category_title">Різне</string>
     <string name="misc_category_summary">Інші опції</string>
     <string name="general_category_title">Загальні</string>
@@ -818,4 +818,39 @@
     <string name="themed_icon_color_preset_custom">Власний</string>
     <string name="themed_icon_background_color_title">Колір фону іконок</string>
     <string name="themed_icon_foreground_color_title">Колір малюнка іконок</string>
+
+    <!-- Launcher settings -->
+    <string name="settings_look_category">Вигляд</string>
+    <string name="settings_behavior_category">Поведінка</string>
+    <string name="drawer_background_category">Фон</string>
+    <string name="drawer_search_category">Пошук</string>
+    <string name="drawer_pinned_category">Закріплені додатки</string>
+    <string name="drawer_labels_category">Підписи та список</string>
+    <string name="settings_all_options">Показати або сховати всі варіанти</string>
+    <string name="settings_options_shown">Показано всі варіанти</string>
+    <string name="settings_options_hidden">Частину варіантів приховано</string>
+    <string name="settings_tab_home">Стіл</string>
+    <string name="settings_tab_drawer">Меню</string>
+    <string name="settings_screen_category">Екран</string>
+    <string name="settings_dock_category">Док</string>
+    <string name="settings_search_bar_category">Рядок пошуку</string>
+    <string name="settings_more_category">Ще</string>
+    <string name="settings_wallpaper_category">Шпалери</string>
+    <string name="settings_wallpaper_summary">Рух, масштаб і карусель</string>
+    <string name="settings_widgets_category">Віджети</string>
+    <string name="settings_widgets_summary">Скло, тло та вільний розмір</string>
+    <string name="settings_glance_summary">Годинник, погода та події</string>
+    <string name="settings_gestures_category">Жести</string>
+    <string name="settings_animation_category">Анімації</string>
+    <string name="settings_system_category">Система</string>
+    <string name="settings_cards_category">Картки</string>
+    <string name="settings_buttons_category">Кнопки</string>
+    <string name="settings_changed">%1$s: змінено</string>
+    <string name="settings_undo">Повернути</string>
+    <string name="settings_reset_value">Повернути типове: %1$s</string>
+    <string name="settings_less">Менше</string>
+    <string name="settings_more">Більше</string>
+    <string name="settings_no_results">За запитом «%1$s» нічого не знайдено</string>
+    <string name="settings_preview_dock_search">Пошук</string>
+    <string name="settings_launcher_title">Робочий стіл</string>
 </resources>

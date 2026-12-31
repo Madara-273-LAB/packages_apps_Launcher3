@@ -20,8 +20,15 @@
     xmlns:settings="http://schemas.android.com/apk/res/com.android.launcher3">
 
     <PreferenceCategory
-        android:key="general_category"
-        android:title="@string/general_category_title">
+        android:key="home_screen_category"
+        android:title="@string/settings_screen_category">
+
+        <SwitchPreferenceCompat
+            android:key="pref_desktop_show_labels"
+            android:title="@string/desktop_show_labels"
+            android:defaultValue="true"
+            android:persistent="true"
+            launcher:iconSpaceReserved="false" />
 
         <SwitchPreferenceCompat
             android:defaultValue="false"
@@ -30,98 +37,6 @@
             android:title="@string/settings_lock_layout_title"
             android:summaryOn="@string/settings_lock_layout_summary_on"
             android:summaryOff="@string/settings_lock_layout_summary_off"
-            launcher:iconSpaceReserved="false" />
-
-        <SwitchPreferenceCompat
-            android:key="pref_add_icon_to_home"
-            android:title="@string/auto_add_shortcuts_label"
-            android:summary="@string/auto_add_shortcuts_description"
-            android:defaultValue="true"
-            android:persistent="true"
-            launcher:logIdOn="613"
-            launcher:logIdOff="614"
-            launcher:iconSpaceReserved="false" />
-
-        <SwitchPreferenceCompat
-            android:key="pref_sleep_gesture"
-            android:title="@string/pref_sleep_gesture_title"
-            android:summary="@string/pref_sleep_gesture_summary"
-            android:defaultValue="true"
-            android:persistent="true"
-            launcher:iconSpaceReserved="false" />
-
-        <SwitchPreferenceCompat
-            android:key="pref_sleep_gesture_haptic"
-            android:title="@string/pref_sleep_gesture_haptic_title"
-            android:summary="@string/pref_sleep_gesture_haptic_summary"
-            android:defaultValue="true"
-            android:persistent="true"
-            android:dependency="pref_sleep_gesture"
-            launcher:iconSpaceReserved="false" />
-
-        <SwitchPreferenceCompat
-            android:key="pref_sleep_gesture_animation"
-            android:title="@string/pref_sleep_gesture_animation_title"
-            android:summary="@string/pref_sleep_gesture_animation_summary"
-            android:defaultValue="false"
-            android:persistent="true"
-            android:dependency="pref_sleep_gesture"
-            launcher:iconSpaceReserved="false" />
-
-        <ListPreference
-            android:key="pref_sleep_gesture_animation_style"
-            android:title="@string/pref_sleep_gesture_animation_style_title"
-            android:summary="%s"
-            android:entries="@array/sleep_gesture_animation_style_entries"
-            android:entryValues="@array/sleep_gesture_animation_style_values"
-            android:defaultValue="suction"
-            android:persistent="true"
-            android:dependency="pref_sleep_gesture_animation"
-            launcher:iconSpaceReserved="false" />
-
-        <SwitchPreferenceCompat
-            android:key="pref_hotseat_qsb_height"
-            android:title="@string/hotseat_qsb_height_title"
-            android:summary="@string/hotseat_qsb_height_summary"
-            android:defaultValue="true"
-            android:persistent="true"
-            launcher:iconSpaceReserved="false" />
-
-        <SwitchPreferenceCompat
-            android:key="pref_hotseat_bottom_space_default"
-            android:title="@string/hotseat_bottom_space_default_title"
-            android:summary="@string/hotseat_bottom_space_default_summary"
-            android:defaultValue="true"
-            android:persistent="true"
-            launcher:iconSpaceReserved="false" />
-
-        <SwitchPreferenceCompat
-            android:key="pref_dock_custom_icon_count"
-            android:title="@string/dock_custom_icon_count_title"
-            android:summaryOn="@string/dock_custom_icon_count_summary_on"
-            android:summaryOff="@string/dock_custom_icon_count_summary_off"
-            android:defaultValue="false"
-            android:persistent="true"
-            launcher:iconSpaceReserved="false" />
-
-        <com.android.launcher3.settings.preferences.CustomSeekBarPreference
-            android:key="pref_dock_icon_count"
-            android:title="@string/dock_icon_count_title"
-            android:persistent="true"
-            android:max="7"
-            settings:min="2"
-            android:dependency="pref_dock_custom_icon_count" />
-
-    </PreferenceCategory>
-
-    <PreferenceCategory
-        android:title="@string/interface_category_title">
-
-        <SwitchPreferenceCompat
-            android:key="pref_enable_minus_one"
-            android:title="@string/title_show_google_app"
-            android:summary="@string/pref_show_google_now_summary"
-            android:defaultValue="true"
             launcher:iconSpaceReserved="false" />
 
         <SwitchPreferenceCompat
@@ -141,33 +56,28 @@
             launcher:iconSpaceReserved="false" />
 
         <SwitchPreferenceCompat
-            android:key="pref_show_top_shadow"
-            android:title="@string/show_top_shadow"
-            android:defaultValue="true"
-            android:persistent="true"
-            launcher:iconSpaceReserved="false" />
-        
-        <SwitchPreferenceCompat
-            android:key="pref_freeform_layout"
-            android:title="@string/freeform_layout_title"
-            android:summary="@string/freeform_layout_summary"
-            android:defaultValue="false"
-            android:persistent="true"
-            launcher:iconSpaceReserved="false" />
-
-        <SwitchPreferenceCompat
-            android:key="pref_desktop_show_labels"
-            android:title="@string/desktop_show_labels"
-            android:defaultValue="true"
-            android:persistent="true"
-            launcher:iconSpaceReserved="false" />
-
-        <SwitchPreferenceCompat
             android:key="pref_auto_hide_dots"
             android:title="@string/auto_hide_dots"
             android:summary="@string/auto_hide_dots_summary"
             android:defaultValue="true"
             android:persistent="true"
+            launcher:iconSpaceReserved="false" />
+
+        <SwitchPreferenceCompat
+            android:key="pref_show_top_shadow"
+            android:title="@string/show_top_shadow"
+            android:defaultValue="true"
+            android:persistent="true"
+            launcher:iconSpaceReserved="false" />
+
+        <SwitchPreferenceCompat
+            android:key="pref_add_icon_to_home"
+            android:title="@string/auto_add_shortcuts_label"
+            android:summary="@string/auto_add_shortcuts_description"
+            android:defaultValue="true"
+            android:persistent="true"
+            launcher:logIdOn="613"
+            launcher:logIdOff="614"
             launcher:iconSpaceReserved="false" />
 
         <SwitchPreferenceCompat
@@ -179,260 +89,225 @@
             launcher:iconSpaceReserved="false" />
 
         <SwitchPreferenceCompat
-            android:key="pref_workspace_unlock_animation"
-            android:title="@string/workspace_unlock_animation_title"
-            android:summary="@string/workspace_unlock_animation_summary"
-            android:defaultValue="true"
-            android:persistent="true"
-            launcher:iconSpaceReserved="false" />
-
-        <ListPreference
-            android:key="pref_workspace_unlock_animation_style"
-            android:title="@string/workspace_unlock_animation_style_title"
-            android:summary="%s"
-            android:entries="@array/workspace_unlock_animation_style_entries"
-            android:entryValues="@array/workspace_unlock_animation_style_values"
-            android:defaultValue="coloros"
-            android:persistent="true"
-            android:dependency="pref_workspace_unlock_animation"
-            launcher:iconSpaceReserved="false" />
-
-        <com.android.launcher3.settings.preferences.CustomSeekBarPreference
-            android:key="pref_workspace_unlock_animation_speed"
-            android:title="@string/workspace_unlock_animation_speed_title"
-            android:persistent="true"
-            android:max="200"
-            settings:min="50"
-            settings:interval="10"
-            settings:units="%"
-            android:defaultValue="100"
-            android:dependency="pref_workspace_unlock_animation"
-            launcher:iconSpaceReserved="false" />
-
-        <com.android.launcher3.settings.preferences.CustomSeekBarPreference
-            android:key="pref_workspace_unlock_animation_intensity"
-            android:title="@string/workspace_unlock_animation_intensity_title"
-            android:persistent="true"
-            android:max="200"
-            settings:min="20"
-            settings:interval="10"
-            settings:units="%"
-            android:defaultValue="100"
-            android:dependency="pref_workspace_unlock_animation"
-            launcher:iconSpaceReserved="false" />
-
-        <ListPreference
-            android:key="pref_workspace_page_transition"
-            android:title="@string/workspace_page_transition_title"
-            android:summary="%s"
-            android:entries="@array/workspace_page_transition_entries"
-            android:entryValues="@array/workspace_page_transition_values"
-            android:defaultValue="card"
-            android:persistent="true"
-            launcher:iconSpaceReserved="false" />
-
-        <ListPreference
-            android:key="pref_app_animation_speed"
-            android:title="@string/app_animation_speed_title"
-            android:summary="%s"
-            android:entries="@array/app_animation_speed_entries"
-            android:entryValues="@array/app_animation_speed_values"
-            android:defaultValue="normal"
-            android:persistent="true"
-            launcher:iconSpaceReserved="false" />
-
-        <SwitchPreferenceCompat
-            android:key="pref_app_launch_blur"
-            android:title="@string/pref_app_launch_blur_title"
-            android:summary="@string/pref_app_launch_blur_summary"
-            android:defaultValue="false"
-            android:persistent="true"
-            launcher:iconSpaceReserved="false" />
-
-        <SwitchPreferenceCompat
-            android:key="pref_icon_landing_impact"
-            android:title="@string/icon_landing_impact_title"
-            android:summary="@string/icon_landing_impact_summary"
-            android:defaultValue="false"
-            android:persistent="true"
-            launcher:iconSpaceReserved="false" />
-
-        <SwitchPreferenceCompat
-            android:key="pref_wallpaper_carousel"
-            android:title="@string/wallpaper_carousel_title"
-            android:summary="@string/wallpaper_carousel_summary"
-            android:defaultValue="true"
-            launcher:iconSpaceReserved="false" />
-
-        <SwitchPreferenceCompat
-            android:key="pref_wallpaper_carousel_lockscreen"
-            android:title="@string/wallpaper_carousel_lockscreen_title"
-            android:summary="@string/wallpaper_carousel_lockscreen_summary"
-            android:dependency="pref_wallpaper_carousel"
-            android:defaultValue="true"
-            launcher:iconSpaceReserved="false" />
-
-        <SwitchPreferenceCompat
-            android:key="pref_allow_wallpaper_scrolling"
-            android:title="@string/allow_wallpaper_scrolling"
-            android:summary="@string/allow_wallpaper_scrolling_summary"
-            android:defaultValue="true"
-            launcher:iconSpaceReserved="false" />
-
-        <SwitchPreferenceCompat
-            android:key="pref_allow_wallpaper_zooming"
-            android:title="@string/allow_wallpaper_zooming"
-            android:summary="@string/allow_wallpaper_zooming_summary"
-            android:defaultValue="true"
-            launcher:iconSpaceReserved="false" />
-
-        <SwitchPreferenceCompat
-            android:key="pref_alternative_wallpaper_zooming"
-            android:title="@string/alternative_wallpaper_zooming"
-            android:summary="@string/alternative_wallpaper_zooming_summary"
-            android:defaultValue="true"
-            android:persistent="true"
-            android:dependency="pref_allow_wallpaper_zooming"
-            launcher:iconSpaceReserved="false" />
-
-        <SwitchPreferenceCompat
-            android:key="pref_short_parallax"
-            android:title="@string/short_parallax_title"
-            android:summary="@string/short_parallax_summary"
-            android:defaultValue="false"
-            launcher:iconSpaceReserved="false" />
-
-        <SwitchPreferenceCompat
             android:key="pref_single_page_center"
             android:title="@string/single_page_center_title"
             android:summary="@string/single_page_center_summary"
             android:defaultValue="false"
             launcher:iconSpaceReserved="false" />
 
+        <SwitchPreferenceCompat
+            android:key="pref_freeform_layout"
+            android:title="@string/freeform_layout_title"
+            android:summary="@string/freeform_layout_summary"
+            android:defaultValue="false"
+            android:persistent="true"
+            launcher:iconSpaceReserved="false" />
+
+        <SwitchPreferenceCompat
+            android:key="pref_enable_minus_one"
+            android:title="@string/title_show_google_app"
+            android:summary="@string/pref_show_google_now_summary"
+            android:defaultValue="true"
+            launcher:iconSpaceReserved="false" />
+
+        <androidx.preference.PreferenceScreen
+            android:key="settings_glance"
+            android:persistent="false"
+            android:title="@string/at_a_glance_title"
+            android:summary="@string/settings_glance_summary">
+
+            <PreferenceCategory
+                android:key="at_a_glance_category"
+                android:title="@string/at_a_glance_title">
+
+                <SwitchPreferenceCompat
+                    android:key="pref_quickspace"
+                    android:title="@string/show_at_a_glance_title"
+                    android:summary="@string/show_at_a_glance_summary"
+                    android:defaultValue="true"
+                    android:persistent="true"
+                    launcher:iconSpaceReserved="false" />
+
+                <SwitchPreferenceCompat
+                    android:key="pref_smartspace"
+                    android:title="@string/use_smartspace_title"
+                    android:summaryOn="@string/use_smartspace_on"
+                    android:summaryOff="@string/use_smartspace_off"
+                    android:dependency="pref_quickspace"
+                    android:defaultValue="true"
+                    android:persistent="true"
+                    launcher:iconSpaceReserved="false" />
+
+                <SwitchPreferenceCompat
+                    android:key="pref_at_a_glance_black"
+                    android:title="@string/at_a_glance_black_title"
+                    android:dependency="pref_quickspace"
+                    android:defaultValue="false"
+                    launcher:iconSpaceReserved="false" />
+
+                <PreferenceScreen
+                    android:key="smartspace_events"
+                    android:title="@string/smartspace_events_title"
+                    launcher:iconSpaceReserved="false" />
+
+                <ListPreference
+                    android:key="pref_quickspace_style"
+                    android:title="@string/quickspace_style_title"
+                    android:summary="%s"
+                    android:dependency="pref_quickspace"
+                    android:entries="@array/quickspace_style_entries"
+                    android:entryValues="@array/quickspace_style_values"
+                    android:defaultValue="0"
+                    android:persistent="true"
+                    launcher:iconSpaceReserved="false" />
+
+                <SwitchPreferenceCompat
+                    android:key="pref_quickspace_clock_system_font"
+                    android:title="@string/quickspace_clock_system_font_title"
+                    android:summary="@string/quickspace_clock_system_font_summary"
+                    android:dependency="pref_quickspace"
+                    android:defaultValue="false"
+                    android:persistent="true"
+                    launcher:iconSpaceReserved="false" />
+
+                <SwitchPreferenceCompat
+                    android:key="pref_quickspace_clock_custom_color"
+                    android:title="@string/quickspace_clock_custom_color_title"
+                    android:summary="@string/quickspace_clock_custom_color_summary"
+                    android:dependency="pref_quickspace"
+                    android:defaultValue="false"
+                    android:persistent="true"
+                    launcher:iconSpaceReserved="false" />
+
+                <com.android.launcher3.settings.preferences.ColorPreference
+                    android:key="pref_quickspace_clock_color"
+                    android:title="@string/quickspace_clock_color_title"
+                    android:defaultValue="-113341"
+                    android:dependency="pref_quickspace_clock_custom_color"
+                    android:persistent="true"
+                    launcher:iconSpaceReserved="false" />
+
+                <SwitchPreferenceCompat
+                    android:key="pref_quickspace_psonality"
+                    android:title="@string/quickspace_psa_title"
+                    android:summary="@string/quickspace_psa_summary"
+                    android:dependency="pref_quickspace"
+                    android:defaultValue="true"
+                    android:persistent="true"
+                    launcher:iconSpaceReserved="false" />
+
+                <SwitchPreferenceCompat
+                    android:key="pref_quickspace_np"
+                    android:title="@string/quickspace_now_playing_title"
+                    android:summary="@string/quickspace_now_playing_summary"
+                    android:dependency="pref_quickspace"
+                    android:defaultValue="true"
+                    android:persistent="true"
+                    launcher:iconSpaceReserved="false" />
+
+                <SwitchPreferenceCompat
+                    android:key="pref_quickspace_weather"
+                    android:title="@string/quick_event_ambient_weather_title"
+                    android:summary="@string/quick_event_ambient_weather_summary"
+                    android:dependency="pref_quickspace"
+                    android:defaultValue="true"
+                    android:persistent="true"
+                    launcher:iconSpaceReserved="false" />
+
+                <ListPreference
+                    android:key="pref_quickspace_weather_provider"
+                    android:title="@string/quickspace_weather_provider_title"
+                    android:summary="%s"
+                    android:entries="@array/quickspace_weather_provider_entries"
+                    android:entryValues="@array/quickspace_weather_provider_values"
+                    android:dependency="pref_quickspace_weather"
+                    android:defaultValue="auto"
+                    launcher:iconSpaceReserved="false" />
+
+                <SwitchPreferenceCompat
+                    android:key="pref_quickspace_weather_city"
+                    android:title="@string/quick_event_weather_city_title"
+                    android:summary="@string/quick_event_weather_city_summary"
+                    android:dependency="pref_quickspace_weather"
+                    android:defaultValue="false"
+                    android:persistent="true"
+                    launcher:iconSpaceReserved="false" />
+
+                <SwitchPreferenceCompat
+                    android:key="pref_quickspace_weather_text"
+                    android:title="@string/quick_event_weather_text_title"
+                    android:summary="@string/quick_event_weather_text_summary"
+                    android:dependency="pref_quickspace_weather"
+                    android:defaultValue="true"
+                    android:persistent="true"
+                    launcher:iconSpaceReserved="false" />
+
+            </PreferenceCategory>
+
+        </androidx.preference.PreferenceScreen>
+
     </PreferenceCategory>
 
     <PreferenceCategory
-        android:key="at_a_glance_category"
-        android:title="@string/at_a_glance_title">
+        android:key="home_dock_category"
+        android:title="@string/settings_dock_category">
 
         <SwitchPreferenceCompat
-            android:key="pref_quickspace"
-            android:title="@string/show_at_a_glance_title"
-            android:summary="@string/show_at_a_glance_summary"
-            android:defaultValue="true"
-            android:persistent="true"
-            launcher:iconSpaceReserved="false" />
-
-        <SwitchPreferenceCompat
-            android:key="pref_smartspace"
-            android:title="@string/use_smartspace_title"
-            android:summaryOn="@string/use_smartspace_on"
-            android:summaryOff="@string/use_smartspace_off"
-            android:dependency="pref_quickspace"
-            android:defaultValue="true"
-            android:persistent="true"
-            launcher:iconSpaceReserved="false" />
-
-        <SwitchPreferenceCompat
-            android:key="pref_at_a_glance_black"
-            android:title="@string/at_a_glance_black_title"
-            android:dependency="pref_quickspace"
+            android:key="pref_dock_custom_icon_count"
+            android:title="@string/dock_custom_icon_count_title"
+            android:summaryOn="@string/dock_custom_icon_count_summary_on"
+            android:summaryOff="@string/dock_custom_icon_count_summary_off"
             android:defaultValue="false"
+            android:persistent="true"
             launcher:iconSpaceReserved="false" />
 
-        <PreferenceScreen
-            android:key="smartspace_events"
-            android:title="@string/smartspace_events_title"
+        <com.android.launcher3.settings.preferences.CustomSeekBarPreference
+            android:key="pref_dock_icon_count"
+            android:title="@string/dock_icon_count_title"
+            android:persistent="true"
+            android:max="7"
+            settings:min="2"
+            android:dependency="pref_dock_custom_icon_count" />
+
+        <SwitchPreferenceCompat
+            android:key="pref_show_hotseat_bg"
+            android:title="@string/hotseat_bg_title"
+            android:summary="@string/hotseat_bg_summary"
+            android:defaultValue="false"
             launcher:iconSpaceReserved="false" />
 
         <ListPreference
-            android:key="pref_quickspace_style"
-            android:title="@string/quickspace_style_title"
+            android:key="pref_hotseat_shape"
+            android:title="@string/hotseat_shape_title"
             android:summary="%s"
-            android:dependency="pref_quickspace"
-            android:entries="@array/quickspace_style_entries"
-            android:entryValues="@array/quickspace_style_values"
-            android:defaultValue="0"
-            android:persistent="true"
+            android:entries="@array/hotseat_shape_entries"
+            android:entryValues="@array/hotseat_shape_values"
+            android:defaultValue="capsule"
+            android:dependency="pref_show_hotseat_bg"
             launcher:iconSpaceReserved="false" />
+
+        <com.android.launcher3.settings.preferences.CustomSeekBarPreference
+            android:key="pref_hotseat_opacity"
+            android:title="@string/background_opacity_title"
+            android:persistent="true"
+            android:max="100"
+            settings:min="0"
+            settings:units="%"
+            android:dependency="pref_show_hotseat_bg"
+            android:defaultValue="40" />
 
         <SwitchPreferenceCompat
-            android:key="pref_quickspace_clock_system_font"
-            android:title="@string/quickspace_clock_system_font_title"
-            android:summary="@string/quickspace_clock_system_font_summary"
-            android:dependency="pref_quickspace"
-            android:defaultValue="false"
-            android:persistent="true"
-            launcher:iconSpaceReserved="false" />
-
-        <SwitchPreferenceCompat
-            android:key="pref_quickspace_clock_custom_color"
-            android:title="@string/quickspace_clock_custom_color_title"
-            android:summary="@string/quickspace_clock_custom_color_summary"
-            android:dependency="pref_quickspace"
-            android:defaultValue="false"
-            android:persistent="true"
-            launcher:iconSpaceReserved="false" />
-
-        <com.android.launcher3.settings.preferences.ColorPreference
-            android:key="pref_quickspace_clock_color"
-            android:title="@string/quickspace_clock_color_title"
-            android:defaultValue="-113341"
-            android:dependency="pref_quickspace_clock_custom_color"
-            android:persistent="true"
-            launcher:iconSpaceReserved="false" />
-
-        <SwitchPreferenceCompat
-            android:key="pref_quickspace_psonality"
-            android:title="@string/quickspace_psa_title"
-            android:summary="@string/quickspace_psa_summary"
-            android:dependency="pref_quickspace"
+            android:key="pref_hotseat_blur"
+            android:title="@string/hotseat_blur_title"
+            android:summary="@string/hotseat_blur_summary"
             android:defaultValue="true"
-            android:persistent="true"
+            android:dependency="pref_show_hotseat_bg"
             launcher:iconSpaceReserved="false" />
 
         <SwitchPreferenceCompat
-            android:key="pref_quickspace_np"
-            android:title="@string/quickspace_now_playing_title"
-            android:summary="@string/quickspace_now_playing_summary"
-            android:dependency="pref_quickspace"
-            android:defaultValue="true"
-            android:persistent="true"
-            launcher:iconSpaceReserved="false" />
-
-        <SwitchPreferenceCompat
-            android:key="pref_quickspace_weather"
-            android:title="@string/quick_event_ambient_weather_title"
-            android:summary="@string/quick_event_ambient_weather_summary"
-            android:dependency="pref_quickspace"
-            android:defaultValue="true"
-            android:persistent="true"
-            launcher:iconSpaceReserved="false" />
-
-        <ListPreference
-            android:key="pref_quickspace_weather_provider"
-            android:title="@string/quickspace_weather_provider_title"
-            android:summary="%s"
-            android:entries="@array/quickspace_weather_provider_entries"
-            android:entryValues="@array/quickspace_weather_provider_values"
-            android:dependency="pref_quickspace_weather"
-            android:defaultValue="auto"
-            launcher:iconSpaceReserved="false" />
-
-        <SwitchPreferenceCompat
-            android:key="pref_quickspace_weather_city"
-            android:title="@string/quick_event_weather_city_title"
-            android:summary="@string/quick_event_weather_city_summary"
-            android:dependency="pref_quickspace_weather"
-            android:defaultValue="false"
-            android:persistent="true"
-            launcher:iconSpaceReserved="false" />
-
-        <SwitchPreferenceCompat
-            android:key="pref_quickspace_weather_text"
-            android:title="@string/quick_event_weather_text_title"
-            android:summary="@string/quick_event_weather_text_summary"
-            android:dependency="pref_quickspace_weather"
+            android:key="pref_hotseat_bottom_space_default"
+            android:title="@string/hotseat_bottom_space_default_title"
+            android:summary="@string/hotseat_bottom_space_default_summary"
             android:defaultValue="true"
             android:persistent="true"
             launcher:iconSpaceReserved="false" />
@@ -440,15 +315,8 @@
     </PreferenceCategory>
 
     <PreferenceCategory
-        android:title="@string/search_bar_category_title">
-
-        <SwitchPreferenceCompat
-            android:key="pref_qsb_style_google"
-            android:title="@string/qsb_style_google_title"
-            android:summary="@string/qsb_style_google_summary"
-            android:defaultValue="true"
-            android:dependency="pref_dock_search"
-            launcher:iconSpaceReserved="false" />
+        android:key="home_search_category"
+        android:title="@string/settings_search_bar_category">
 
         <SwitchPreferenceCompat
             android:key="pref_dock_search"
@@ -457,10 +325,12 @@
             android:defaultValue="true"
             launcher:iconSpaceReserved="false" />
 
-        <com.android.launcher3.settings.SearchProviderPreference
-            android:key="pref_dock_search_widget"
-            android:title="@string/dock_search_widget_title"
-            android:summary="@string/dock_search_widget_summary"
+        <SwitchPreferenceCompat
+            android:key="pref_qsb_style_google"
+            android:title="@string/qsb_style_google_title"
+            android:summary="@string/qsb_style_google_summary"
+            android:defaultValue="true"
+            android:dependency="pref_dock_search"
             launcher:iconSpaceReserved="false" />
 
         <SwitchPreferenceCompat
@@ -505,26 +375,6 @@
             android:dependency="pref_dock_search"
             launcher:iconSpaceReserved="false" />
 
-        <com.android.launcher3.settings.preferences.CustomSeekBarPreference
-            android:key="pref_hotseat_qsb_opacity"
-            android:title="@string/background_opacity_title"
-            android:persistent="true"
-            android:max="100"
-            android:min="0"
-            settings:units="%"
-            android:dependency="pref_dock_search"
-            android:defaultValue="100" />
-
-        <com.android.launcher3.settings.preferences.CustomSeekBarPreference
-            android:key="pref_hotseat_qsb_stroke_width"
-            android:title="@string/stroke_width_title"
-            android:persistent="true"
-            android:max="10"
-            android:min="0"
-            settings:units="vw"
-            android:dependency="pref_dock_search"
-            android:defaultValue="0" />
-
         <SwitchPreferenceCompat
             android:key="pref_dock_music_search"
             android:title="@string/dock_music_search_title"
@@ -539,6 +389,24 @@
             android:summary="@string/dock_theme_summary"
             launcher:iconSpaceReserved="false" />
 
+        <SwitchPreferenceCompat
+            android:key="pref_hotseat_qsb_height"
+            android:title="@string/hotseat_qsb_height_title"
+            android:summary="@string/hotseat_qsb_height_summary"
+            android:defaultValue="true"
+            android:persistent="true"
+            launcher:iconSpaceReserved="false" />
+
+        <com.android.launcher3.settings.preferences.CustomSeekBarPreference
+            android:key="pref_hotseat_qsb_opacity"
+            android:title="@string/background_opacity_title"
+            android:persistent="true"
+            android:max="100"
+            android:min="0"
+            settings:units="%"
+            android:dependency="pref_dock_search"
+            android:defaultValue="100" />
+
         <com.android.launcher3.settings.preferences.CustomSeekBarPreference
             android:key="pref_search_radius_size"
             android:title="@string/search_radius_title"
@@ -549,75 +417,124 @@
             settings:units="%"
             android:defaultValue="100" />
 
-        <SwitchPreferenceCompat
-            android:key="pref_show_hotseat_bg"
-            android:title="@string/hotseat_bg_title"
-            android:summary="@string/hotseat_bg_summary"
-            android:defaultValue="false"
-            launcher:iconSpaceReserved="false" />
-
-        <SwitchPreferenceCompat
-            android:key="pref_hotseat_blur"
-            android:title="@string/hotseat_blur_title"
-            android:summary="@string/hotseat_blur_summary"
-            android:defaultValue="true"
-            android:dependency="pref_show_hotseat_bg"
-            launcher:iconSpaceReserved="false" />
-
-        <ListPreference
-            android:key="pref_hotseat_shape"
-            android:title="@string/hotseat_shape_title"
-            android:summary="%s"
-            android:entries="@array/hotseat_shape_entries"
-            android:entryValues="@array/hotseat_shape_values"
-            android:defaultValue="capsule"
-            android:dependency="pref_show_hotseat_bg"
-            launcher:iconSpaceReserved="false" />
-
         <com.android.launcher3.settings.preferences.CustomSeekBarPreference
-            android:key="pref_hotseat_opacity"
-            android:title="@string/background_opacity_title"
+            android:key="pref_hotseat_qsb_stroke_width"
+            android:title="@string/stroke_width_title"
             android:persistent="true"
-            android:max="100"
-            settings:min="0"
-            settings:units="%"
-            android:dependency="pref_show_hotseat_bg"
-            android:defaultValue="40" />
+            android:max="10"
+            android:min="0"
+            settings:units="vw"
+            android:dependency="pref_dock_search"
+            android:defaultValue="0" />
 
-    </PreferenceCategory>
-
-    <PreferenceCategory
-        android:key="widgets_category"
-        android:title="@string/widgets_category_title">
-
-        <SwitchPreferenceCompat
-            android:key="pref_widget_blur"
-            android:title="@string/widget_blur_title"
-            android:summary="@string/widget_blur_summary"
-            android:defaultValue="false"
-            android:persistent="true"
-            launcher:iconSpaceReserved="false" />
-
-        <SwitchPreferenceCompat
-            android:key="pref_widget_clear_background"
-            android:title="@string/widget_clear_background_title"
-            android:summary="@string/widget_clear_background_summary"
-            android:defaultValue="false"
-            android:persistent="true"
-            launcher:iconSpaceReserved="false" />
-
-        <SwitchPreferenceCompat
-            android:key="pref_free_widget_resize"
-            android:title="@string/free_widget_resize_title"
-            android:summary="@string/free_widget_resize_summary"
-            android:defaultValue="false"
-            android:persistent="true"
+        <com.android.launcher3.settings.SearchProviderPreference
+            android:key="pref_dock_search_widget"
+            android:title="@string/dock_search_widget_title"
+            android:summary="@string/dock_search_widget_summary"
             launcher:iconSpaceReserved="false" />
 
     </PreferenceCategory>
 
     <PreferenceCategory
-        android:title="@string/home_screen_actions">
+        android:key="home_more_category"
+        android:title="@string/settings_more_category">
+
+        <androidx.preference.PreferenceScreen
+            android:key="settings_wallpaper"
+            android:persistent="false"
+            android:title="@string/settings_wallpaper_category"
+            android:summary="@string/settings_wallpaper_summary">
+
+            <PreferenceCategory
+                android:key="home_wallpaper_category"
+                android:title="@string/settings_wallpaper_category">
+
+                <SwitchPreferenceCompat
+                    android:key="pref_allow_wallpaper_scrolling"
+                    android:title="@string/allow_wallpaper_scrolling"
+                    android:summary="@string/allow_wallpaper_scrolling_summary"
+                    android:defaultValue="true"
+                    launcher:iconSpaceReserved="false" />
+
+                <SwitchPreferenceCompat
+                    android:key="pref_allow_wallpaper_zooming"
+                    android:title="@string/allow_wallpaper_zooming"
+                    android:summary="@string/allow_wallpaper_zooming_summary"
+                    android:defaultValue="true"
+                    launcher:iconSpaceReserved="false" />
+
+                <SwitchPreferenceCompat
+                    android:key="pref_alternative_wallpaper_zooming"
+                    android:title="@string/alternative_wallpaper_zooming"
+                    android:summary="@string/alternative_wallpaper_zooming_summary"
+                    android:defaultValue="true"
+                    android:persistent="true"
+                    android:dependency="pref_allow_wallpaper_zooming"
+                    launcher:iconSpaceReserved="false" />
+
+                <SwitchPreferenceCompat
+                    android:key="pref_short_parallax"
+                    android:title="@string/short_parallax_title"
+                    android:summary="@string/short_parallax_summary"
+                    android:defaultValue="false"
+                    launcher:iconSpaceReserved="false" />
+
+                <SwitchPreferenceCompat
+                    android:key="pref_wallpaper_carousel"
+                    android:title="@string/wallpaper_carousel_title"
+                    android:summary="@string/wallpaper_carousel_summary"
+                    android:defaultValue="true"
+                    launcher:iconSpaceReserved="false" />
+
+                <SwitchPreferenceCompat
+                    android:key="pref_wallpaper_carousel_lockscreen"
+                    android:title="@string/wallpaper_carousel_lockscreen_title"
+                    android:summary="@string/wallpaper_carousel_lockscreen_summary"
+                    android:dependency="pref_wallpaper_carousel"
+                    android:defaultValue="true"
+                    launcher:iconSpaceReserved="false" />
+
+            </PreferenceCategory>
+
+        </androidx.preference.PreferenceScreen>
+
+        <androidx.preference.PreferenceScreen
+            android:key="settings_widgets"
+            android:persistent="false"
+            android:title="@string/settings_widgets_category"
+            android:summary="@string/settings_widgets_summary">
+
+            <PreferenceCategory
+                android:key="widgets_category"
+                android:title="@string/settings_widgets_category">
+
+                <SwitchPreferenceCompat
+                    android:key="pref_widget_blur"
+                    android:title="@string/widget_blur_title"
+                    android:summary="@string/widget_blur_summary"
+                    android:defaultValue="false"
+                    android:persistent="true"
+                    launcher:iconSpaceReserved="false" />
+
+                <SwitchPreferenceCompat
+                    android:key="pref_widget_clear_background"
+                    android:title="@string/widget_clear_background_title"
+                    android:summary="@string/widget_clear_background_summary"
+                    android:defaultValue="false"
+                    android:persistent="true"
+                    launcher:iconSpaceReserved="false" />
+
+                <SwitchPreferenceCompat
+                    android:key="pref_free_widget_resize"
+                    android:title="@string/free_widget_resize_title"
+                    android:summary="@string/free_widget_resize_summary"
+                    android:defaultValue="false"
+                    android:persistent="true"
+                    launcher:iconSpaceReserved="false" />
+
+            </PreferenceCategory>
+
+        </androidx.preference.PreferenceScreen>
 
         <Preference
             android:key="pref_clear_home_screen"

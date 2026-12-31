@@ -25,6 +25,7 @@ import android.content.SharedPreferences;
 import android.database.ContentObserver;
 import android.net.Uri;
 import android.os.Handler;
+import android.os.Looper;
 
 import android.os.Bundle;
 import android.provider.Settings;
@@ -91,8 +92,6 @@ public class SettingsIcons extends ComposeSettingsActivity {
     private static final String KEY_THEMED_ICON_BACKGROUND = ThemedIconSettings.KEY_BACKGROUND_COLOR;
     private static final String KEY_THEMED_ICON_FOREGROUND = ThemedIconSettings.KEY_FOREGROUND_COLOR;
 
-    private ContentObserver mThemedIconSettingsObserver;
-
     private static final String[] THEMED_ICON_SECURE_KEYS = {
             ThemedIconSettings.KEY_THEMED_ICONS,
             ThemedIconSettings.KEY_ICON_SCALE,
@@ -104,21 +103,6 @@ public class SettingsIcons extends ComposeSettingsActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-
-        mThemedIconSettingsObserver = new ContentObserver(new Handler(getMainLooper())) {
-            @Override
-            public void onChange(boolean selfChange, Uri uri) {
-                LauncherAppState.INSTANCE.executeIfCreated(app -> app.setNeedsRestart());
-                Fragment fragment = getSupportFragmentManager().findFragmentById(R.id.content_frame);
-                if (fragment instanceof IconsSettingsFragment) {
-                    ((IconsSettingsFragment) fragment).updatePreferences();
-                }
-            }
-        };
-        for (String key : THEMED_ICON_SECURE_KEYS) {
-            getContentResolver().registerContentObserver(
-                    Settings.Secure.getUriFor(key), false, mThemedIconSettingsObserver);
-        }
 
         Intent intent = getIntent();
 
@@ -146,17 +130,20 @@ public class SettingsIcons extends ComposeSettingsActivity {
         }
     }
 
-    @Override
-    protected void onDestroy() {
-        super.onDestroy();
-        getContentResolver().unregisterContentObserver(mThemedIconSettingsObserver);
-    }
-
     /**
      * This fragment shows the launcher preferences.
      */
     public static class IconsSettingsFragment extends ComposePreferenceFragment implements
             SettingsCache.OnChangeListener, SharedPreferences.OnSharedPreferenceChangeListener {
+
+        private final ContentObserver mThemedIconSettingsObserver =
+                new ContentObserver(new Handler(Looper.getMainLooper())) {
+                    @Override
+                    public void onChange(boolean selfChange, Uri uri) {
+                        LauncherAppState.INSTANCE.executeIfCreated(app -> app.setNeedsRestart());
+                        updatePreferences();
+                    }
+                };
 
         private boolean mRestartOnResume = false;
 
@@ -168,6 +155,10 @@ public class SettingsIcons extends ComposeSettingsActivity {
         @Override
         public void onCreate(@Nullable Bundle savedInstanceState) {
             super.onCreate(savedInstanceState);
+            for (String key : THEMED_ICON_SECURE_KEYS) {
+                requireContext().getContentResolver().registerContentObserver(
+                        Settings.Secure.getUriFor(key), false, mThemedIconSettingsObserver);
+            }
         }
 
         @Override
@@ -185,6 +176,8 @@ public class SettingsIcons extends ComposeSettingsActivity {
         @Override
         public void onDestroy() {
             super.onDestroy();
+            requireContext().getContentResolver()
+                    .unregisterContentObserver(mThemedIconSettingsObserver);
             LauncherPrefs.getPrefs(getContext()).unregisterOnSharedPreferenceChangeListener(this);
         }
 

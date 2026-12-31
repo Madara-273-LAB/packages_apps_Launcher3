@@ -18,6 +18,9 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:launcher="http://schemas.android.com/apk/res-auto">
 
+    <PreferenceCategory
+        android:title="@string/settings_look_category">
+
     <Preference
         android:key="icons"
         android:title="@string/icons_category_title"
@@ -51,6 +54,11 @@
             android:targetClass="com.android.launcher3.settings.SettingsAppDrawer" />
     </Preference>
 
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:title="@string/settings_behavior_category">
+
     <Preference
         android:key="recents"
         android:title="@string/recents_category_title"
@@ -72,5 +80,7 @@
             android:targetPackage="com.android.launcher3"
             android:targetClass="com.android.launcher3.settings.SettingsMisc" />
     </Preference>
+
+    </PreferenceCategory>
 
 </androidx.preference.PreferenceScreen>

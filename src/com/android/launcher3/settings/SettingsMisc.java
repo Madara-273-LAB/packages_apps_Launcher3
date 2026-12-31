@@ -42,6 +42,8 @@ import androidx.annotation.VisibleForTesting;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.preference.Preference;
+import androidx.preference.PreferenceCategory;
+import androidx.preference.PreferenceGroup;
 import androidx.preference.PreferenceScreen;
 
 import com.android.launcher3.BuildConfig;
@@ -56,14 +58,14 @@ import com.android.launcher3.lineage.trust.TrustAppsActivity;
 import com.android.launcher3.states.RotationHelper;
 import com.android.launcher3.util.DisplayController;
 import com.android.launcher3.util.SettingsCache;
+import com.android.launcher3.util.VibratorWrapper;
 
 import com.android.systemui.shared.system.BlurUtils;
 
 /**
  * Settings activity for Launcher.
  */
-public class SettingsMisc extends ComposeSettingsActivity
-        implements SharedPreferences.OnSharedPreferenceChangeListener {
+public class SettingsMisc extends ComposeSettingsActivity {
 
     @VisibleForTesting
     static final String DEVELOPER_OPTIONS_KEY = "pref_developer_options";
@@ -113,20 +115,6 @@ public class SettingsMisc extends ComposeSettingsActivity
             // Display the fragment as the main content.
             fm.beginTransaction().replace(R.id.content_frame, f).commit();
         }
-        LauncherPrefs.getPrefs(this).registerOnSharedPreferenceChangeListener(this);
-    }
-
-    @Override
-    public void onDestroy() {
-        super.onDestroy();
-        LauncherPrefs.getPrefs(this).unregisterOnSharedPreferenceChangeListener(this);
-    }
-
-    @Override
-    public void onSharedPreferenceChanged(SharedPreferences sharedPreferences, String key) {
-        if (LauncherPrefs.BLUR_DEPTH.getSharedPrefKey().equals(key)) {
-            LauncherAppState.INSTANCE.executeIfCreated(app -> app.setNeedsRestart());
-        }
     }
 
     /**
@@ -137,7 +125,16 @@ public class SettingsMisc extends ComposeSettingsActivity
 
         protected boolean mDeveloperOptionsEnabled = false;
 
+        private static final String KEY_GESTURES_CATEGORY = "gestures_category";
+
         private boolean mRestartOnResume = false;
+
+        @Override
+        public void onSettingChanged(@Nullable String key) {
+            if (LauncherPrefs.BLUR_DEPTH.getSharedPrefKey().equals(key)) {
+                LauncherAppState.INSTANCE.executeIfCreated(app -> app.setNeedsRestart());
+            }
+        }
 
         @Override
         public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -157,12 +154,17 @@ public class SettingsMisc extends ComposeSettingsActivity
             setPreferencesFromResource(R.xml.launcher_misc_preferences, rootKey);
 
             PreferenceScreen screen = getPreferenceScreen();
-            for (int i = screen.getPreferenceCount() - 1; i >= 0; i--) {
-                Preference preference = screen.getPreference(i);
-                if (!initPreference(preference)) {
-                    screen.removePreference(preference);
+            initPreferences(screen);
+
+            if (!VibratorWrapper.INSTANCE.get(getContext()).hasVibrator()) {
+                PreferenceGroup gestures = findPreference(KEY_GESTURES_CATEGORY);
+                Preference haptic = screen.findPreference(
+                        LauncherPrefs.SLEEP_GESTURE_HAPTIC.getSharedPrefKey());
+                if (gestures != null && haptic != null) {
+                    gestures.removePreference(haptic);
                 }
             }
+            updateUnlockAnimationPrefs();
 
             Preference overscrollPref = screen.findPreference("pref_overscroll_settings");
             if (overscrollPref != null) {
@@ -174,6 +176,45 @@ public class SettingsMisc extends ComposeSettingsActivity
 
             if (getActivity() != null && !TextUtils.isEmpty(getPreferenceScreen().getTitle())) {
                 getActivity().setTitle(getPreferenceScreen().getTitle());
+            }
+        }
+
+        private void initPreferences(PreferenceGroup group) {
+            for (int i = group.getPreferenceCount() - 1; i >= 0; i--) {
+                Preference preference = group.getPreference(i);
+                if (preference instanceof PreferenceCategory) {
+                    initPreferences((PreferenceGroup) preference);
+                }
+                if (!initPreference(preference)) {
+                    group.removePreference(preference);
+                }
+            }
+        }
+
+        private final SharedPreferences.OnSharedPreferenceChangeListener mPrefListener =
+                (prefs, key) -> {
+                    if (LauncherPrefs.WORKSPACE_UNLOCK_ANIMATION_STYLE.getSharedPrefKey()
+                            .equals(key)) {
+                        updateUnlockAnimationPrefs();
+                    }
+                };
+
+        private void updateUnlockAnimationPrefs() {
+            if (getContext() == null) {
+                return;
+            }
+            boolean isIos = LauncherPrefs.WORKSPACE_UNLOCK_STYLE_IOS.equals(
+                    LauncherPrefs.WORKSPACE_UNLOCK_ANIMATION_STYLE.get(getContext()));
+            setPrefVisible(
+                    LauncherPrefs.WORKSPACE_UNLOCK_ANIMATION_SPEED.getSharedPrefKey(), isIos);
+            setPrefVisible(
+                    LauncherPrefs.WORKSPACE_UNLOCK_ANIMATION_INTENSITY.getSharedPrefKey(), isIos);
+        }
+
+        private void setPrefVisible(String key, boolean visible) {
+            Preference pref = findPreference(key);
+            if (pref != null) {
+                pref.setVisible(visible);
             }
         }
 
@@ -267,6 +308,16 @@ public class SettingsMisc extends ComposeSettingsActivity
             if (mRestartOnResume) {
                 recreateActivityNow();
             }
+            updateUnlockAnimationPrefs();
+            LauncherPrefs.getPrefs(getContext())
+                    .registerOnSharedPreferenceChangeListener(mPrefListener);
+        }
+
+        @Override
+        public void onPause() {
+            super.onPause();
+            LauncherPrefs.getPrefs(getContext())
+                    .unregisterOnSharedPreferenceChangeListener(mPrefListener);
         }
 
         @Override

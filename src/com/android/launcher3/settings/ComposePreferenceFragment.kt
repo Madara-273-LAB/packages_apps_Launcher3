@@ -4,6 +4,7 @@
  */
 package com.android.launcher3.settings
 
+import android.content.SharedPreferences
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -18,6 +19,7 @@ import androidx.fragment.app.Fragment
 import androidx.preference.Preference
 import androidx.preference.PreferenceManager
 import androidx.preference.PreferenceScreen
+import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.R
 import com.android.launcher3.settings.compose.HomeSettingsScreen
 import com.android.launcher3.settings.compose.HomeSettingsTheme
@@ -27,6 +29,11 @@ abstract class ComposePreferenceFragment : Fragment() {
     private var attached = false
     internal var dialogPreference by mutableStateOf<Preference?>(null)
     internal var requestedScreen by mutableStateOf<String?>(null)
+    private val settingListener =
+        SharedPreferences.OnSharedPreferenceChangeListener { _, key -> onSettingChanged(key) }
+
+    /** Called for every launcher setting, also while another page is on the screen. */
+    protected open fun onSettingChanged(key: String?) {}
 
     fun getPreferenceManager(): PreferenceManager = manager
 
@@ -83,6 +90,8 @@ abstract class ComposePreferenceFragment : Fragment() {
         }
         getPreferenceScreen().onAttached()
         attached = true
+        LauncherPrefs.getPrefs(requireContext())
+            .registerOnSharedPreferenceChangeListener(settingListener)
         savedInstanceState?.getString(STATE_DIALOG)?.let { dialogPreference = findPreference(it) }
     }
 
@@ -105,6 +114,8 @@ abstract class ComposePreferenceFragment : Fragment() {
     }
 
     override fun onDestroy() {
+        LauncherPrefs.getPrefs(requireContext())
+            .unregisterOnSharedPreferenceChangeListener(settingListener)
         getPreferenceScreen().onDetached()
         attached = false
         manager.onDisplayPreferenceDialogListener = null

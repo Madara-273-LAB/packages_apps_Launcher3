@@ -38,6 +38,9 @@ import com.android.launcher3.util.SettingsCache;
  */
 public class SettingsActivity extends ComposeSettingsActivity {
 
+    /** Opens the search over all settings. */
+    public static final String EXTRA_SEARCH = "settings_search";
+
     public static final String EXTRA_FRAGMENT_ARGS = ":settings:fragment_args";
 
     // Intent extra to indicate the pref-key to highlighted when opening the settings activity
@@ -53,6 +56,17 @@ public class SettingsActivity extends ComposeSettingsActivity {
         super.onCreate(savedInstanceState);
 
         Intent intent = getIntent();
+
+        // The settings open with the first tab, this screen is only for the search.
+        if (savedInstanceState == null && !intent.getBooleanExtra(EXTRA_SEARCH, false)
+                && !intent.hasExtra(EXTRA_FRAGMENT_ARGS)
+                && !intent.hasExtra(EXTRA_FRAGMENT_HIGHLIGHT_KEY)
+                && !intent.hasExtra(EXTRA_FRAGMENT_ROOT_KEY)) {
+            startActivity(new Intent(this, SettingsIcons.class));
+            finish();
+            overridePendingTransition(0, 0);
+            return;
+        }
 
         if (savedInstanceState == null) {
             Bundle args = intent.getBundleExtra(EXTRA_FRAGMENT_ARGS);

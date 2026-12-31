@@ -19,6 +19,7 @@ package com.android.launcher3.settings;
 import static androidx.preference.PreferenceFragmentCompat.ARG_PREFERENCE_ROOT;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
@@ -48,8 +49,7 @@ import com.android.launcher3.util.SettingsCache;
 /**
  * Settings activity for Launcher.
  */
-public class SettingsAppDrawer extends ComposeSettingsActivity
-        implements SharedPreferences.OnSharedPreferenceChangeListener {
+public class SettingsAppDrawer extends ComposeSettingsActivity {
 
     public static final String EXTRA_FRAGMENT_ARGS = ":settings:fragment_args";
 
@@ -89,46 +89,7 @@ public class SettingsAppDrawer extends ComposeSettingsActivity
             // Display the fragment as the main content.
             fm.beginTransaction().replace(R.id.content_frame, f).commit();
         }
-        LauncherPrefs.getPrefs(this).registerOnSharedPreferenceChangeListener(this);
     }
-
-    @Override
-    public void onDestroy() {
-        super.onDestroy();
-        LauncherPrefs.getPrefs(this).unregisterOnSharedPreferenceChangeListener(this);
-    }
-
-@Override
-public void onSharedPreferenceChanged(SharedPreferences sharedPreferences, String key) {
-    if (LauncherPrefs.SEARCH_PHOTOS.getSharedPrefKey().equals(key)
-            && !LauncherPrefs.SEARCH_PHOTOS.get(this)) {
-        PhotoIndex.cancel(this);
-    }
-    if (LauncherPrefs.ALL_APPS_SEARCH_PLACEMENT.getSharedPrefKey().equals(key) ||
-        LauncherPrefs.ALL_APPS_DARK_TEXT.getSharedPrefKey().equals(key) ||
-        LauncherPrefs.APP_DRAWER_STYLE.getSharedPrefKey().equals(key) ||
-        LauncherPrefs.APP_DRAWER_CUSTOM_COLOR_ENABLED.getSharedPrefKey().equals(key) ||
-        LauncherPrefs.APP_DRAWER_CUSTOM_COLOR_LIGHT.getSharedPrefKey().equals(key) ||
-        LauncherPrefs.APP_DRAWER_CUSTOM_COLOR_DARK.getSharedPrefKey().equals(key) ||
-        LauncherPrefs.DRAWER_SCROLLBAR.getSharedPrefKey().equals(key) ||
-        LauncherPrefs.APP_DRAWER_SORT_MODE.getSharedPrefKey().equals(key)) {
-        LauncherAppState.INSTANCE.executeIfCreated(app -> app.setNeedsRestart());
-    }
-    
-    if (LauncherPrefs.DRAWER_LIST.getSharedPrefKey().equals(key)) {
-        // Trigger a refresh of the app list without requiring a restart
-        // This will cause onAppsUpdated() to be called, which will recategorize apps
-        try {
-            LauncherAppState appState = LauncherAppState.getInstance(this);
-            appState.getModel().rebindCallbacks();
-        } catch (Exception e) {
-            // Fallback to restart if rebind fails
-            LauncherAppState.INSTANCE
-                    .get(this)
-                    .setNeedsRestart();
-        }
-    }
-}
 
     /**
      * This fragment shows the launcher preferences.
@@ -153,6 +114,39 @@ public void onSharedPreferenceChanged(SharedPreferences sharedPreferences, Strin
         private ListPreference mSearchPlacementPref;
         private ListPreference mDrawerStylePref;
         private Preference mOpenKeyboardPref;
+
+        @Override
+        public void onSettingChanged(@Nullable String key) {
+            Context context = requireContext();
+            if (LauncherPrefs.SEARCH_PHOTOS.getSharedPrefKey().equals(key)
+                    && !LauncherPrefs.SEARCH_PHOTOS.get(context)) {
+                PhotoIndex.cancel(context);
+            }
+            if (LauncherPrefs.ALL_APPS_SEARCH_PLACEMENT.getSharedPrefKey().equals(key) ||
+                LauncherPrefs.ALL_APPS_DARK_TEXT.getSharedPrefKey().equals(key) ||
+                LauncherPrefs.APP_DRAWER_STYLE.getSharedPrefKey().equals(key) ||
+                LauncherPrefs.APP_DRAWER_CUSTOM_COLOR_ENABLED.getSharedPrefKey().equals(key) ||
+                LauncherPrefs.APP_DRAWER_CUSTOM_COLOR_LIGHT.getSharedPrefKey().equals(key) ||
+                LauncherPrefs.APP_DRAWER_CUSTOM_COLOR_DARK.getSharedPrefKey().equals(key) ||
+                LauncherPrefs.DRAWER_SCROLLBAR.getSharedPrefKey().equals(key) ||
+                LauncherPrefs.APP_DRAWER_SORT_MODE.getSharedPrefKey().equals(key)) {
+                LauncherAppState.INSTANCE.executeIfCreated(app -> app.setNeedsRestart());
+            }
+
+            if (LauncherPrefs.DRAWER_LIST.getSharedPrefKey().equals(key)) {
+                // Trigger a refresh of the app list without requiring a restart
+                // This will cause onAppsUpdated() to be called, which will recategorize apps
+                try {
+                    LauncherAppState appState = LauncherAppState.getInstance(context);
+                    appState.getModel().rebindCallbacks();
+                } catch (Exception e) {
+                    // Fallback to restart if rebind fails
+                    LauncherAppState.INSTANCE
+                            .get(context)
+                            .setNeedsRestart();
+                }
+            }
+        }
 
         @Override
         public void onCreate(@Nullable Bundle savedInstanceState) {

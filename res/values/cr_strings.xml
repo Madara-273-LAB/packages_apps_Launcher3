@@ -27,13 +27,13 @@
 
     <!-- Categories -->
     <string name="home_category_title">Home screen</string>
-    <string name="home_category_summary">Set Google now panel and more</string>
+    <string name="home_category_summary">Dock, widgets, search and At a Glance</string>
     <string name="icons_category_title">Icons</string>
-    <string name="icons_category_summary">Set icon size and more</string>
+    <string name="icons_category_summary">Icon pack, shape and size</string>
     <string name="app_drawer_category_title">App drawer</string>
-    <string name="app_drawer_category_summary">Customize your app drawer</string>
+    <string name="app_drawer_category_summary">Style, search and pinned apps</string>
     <string name="recents_category_title">Recents</string>
-    <string name="recents_category_summary">Revamp the overview screen</string>
+    <string name="recents_category_summary">Cards and buttons of the overview</string>
     <string name="misc_category_title">Miscellaneous</string>
     <string name="misc_category_summary">Other options</string>
     <string name="general_category_title">General</string>
@@ -840,4 +840,39 @@
     <string name="notification_dot_block_list_apps_title">Hidden dot apps</string>
     <string name="notification_dot_block_list_apps_summary">Select apps to hide notification dots for</string>
     <string name="notification_dot_block_list_apps_count">%1$d selected</string>
+
+    <!-- Launcher settings -->
+    <string name="settings_look_category">Appearance</string>
+    <string name="settings_behavior_category">Behavior</string>
+    <string name="drawer_background_category">Background</string>
+    <string name="drawer_search_category">Search</string>
+    <string name="drawer_pinned_category">Pinned apps</string>
+    <string name="drawer_labels_category">Labels and list</string>
+    <string name="settings_all_options">Show or hide all options</string>
+    <string name="settings_options_shown">All options shown</string>
+    <string name="settings_options_hidden">Some options hidden</string>
+    <string name="settings_tab_home">Home</string>
+    <string name="settings_tab_drawer">Drawer</string>
+    <string name="settings_screen_category">Screen</string>
+    <string name="settings_dock_category">Dock</string>
+    <string name="settings_search_bar_category">Search bar</string>
+    <string name="settings_more_category">More</string>
+    <string name="settings_wallpaper_category">Wallpaper</string>
+    <string name="settings_wallpaper_summary">Scrolling, zoom and carousel</string>
+    <string name="settings_widgets_category">Widgets</string>
+    <string name="settings_widgets_summary">Glass, background and free size</string>
+    <string name="settings_glance_summary">Clock, weather and events</string>
+    <string name="settings_gestures_category">Gestures</string>
+    <string name="settings_animation_category">Animations</string>
+    <string name="settings_system_category">System</string>
+    <string name="settings_cards_category">Cards</string>
+    <string name="settings_buttons_category">Buttons</string>
+    <string name="settings_changed">%1$s: changed</string>
+    <string name="settings_undo">Undo</string>
+    <string name="settings_reset_value">Restore the default: %1$s</string>
+    <string name="settings_less">Less</string>
+    <string name="settings_more">More</string>
+    <string name="settings_no_results">Nothing found for \"%1$s\"</string>
+    <string name="settings_preview_dock_search">Search</string>
+    <string name="settings_launcher_title">Home screen</string>
 </resources>
