@@ -19,6 +19,7 @@ package com.android.launcher3.util
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Rect
+import android.graphics.RectF
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
@@ -27,6 +28,7 @@ import android.view.View
 import com.android.internal.graphics.drawable.AxBlurCustomization
 import com.android.internal.graphics.drawable.AxBlurRimPainter
 import com.android.internal.graphics.drawable.BackgroundBlurDrawable
+import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.R
 import com.android.launcher3.dagger.ActivityContextSingleton
 import com.android.launcher3.util.WindowBlurState.WINDOW_BLUR_STATE
@@ -49,6 +51,7 @@ constructor(
     private val context = activityContext.asContext()
     private val customization = AxBlurCustomization.getInstance(context)
     private val rimPainter = AxBlurRimPainter()
+    private val drawerRimPainter = AxBlurRimPainter()
     private val popupBlurRadius = context.resources.getDimension(R.dimen.popup_blur_radius)
 
     override fun isBlurEnabled(): Boolean = blurState.value
@@ -225,6 +228,37 @@ constructor(
         }
         return customization.state.resolveSurfaceColor(context)
     }
+
+    override fun isDrawerGlass(): Boolean =
+        isPopupBlurEnabled() && LauncherPrefs.APP_DRAWER_GLASS.get(context)
+
+    override fun getDrawerGlassColor(): Int = customization.state.resolveSurfaceColor(context)
+
+    override fun getDrawerBlurRadius(): Float = resolveDialogBlurRadius(customization.state)
+
+    override fun drawDrawerRim(canvas: Canvas, bounds: RectF, radius: Float) {
+        val rim = customization.state.rim
+        if (!rim.enabled) return
+        canvas.save()
+        canvas.translate(bounds.left, bounds.top)
+        drawerRimPainter.draw(
+            canvas,
+            rim,
+            context.resources.displayMetrics.density,
+            0f,
+            0f,
+            bounds.width(),
+            bounds.height(),
+            radius,
+            null,
+            255,
+        )
+        canvas.restore()
+    }
+
+    override fun addGlassListener(listener: Runnable) = customization.addListener(listener)
+
+    override fun removeGlassListener(listener: Runnable) = customization.removeListener(listener)
 
     private fun isDialogBlurEnabled(): Boolean =
         isBlurEnabled() &&

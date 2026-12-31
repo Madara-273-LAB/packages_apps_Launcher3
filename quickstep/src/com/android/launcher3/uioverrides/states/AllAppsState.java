@@ -32,6 +32,7 @@ import com.android.launcher3.LauncherPrefs;
 import com.android.launcher3.LauncherState;
 import com.android.launcher3.LauncherUiState;
 import com.android.launcher3.R;
+import com.android.launcher3.util.BlurBackgroundHelper;
 import com.android.launcher3.util.Themes;
 import com.android.launcher3.allapps.AppDrawerStyle;
 import com.android.launcher3.views.ActivityContext;
@@ -214,6 +215,14 @@ public class AllAppsState extends LauncherState {
 
     @Override
     public ScrimColors getWorkspaceScrimColor(Launcher launcher) {
+        final BlurBackgroundHelper blurHelper =
+                launcher.getActivityComponent().getBlurBackgroundHelper();
+        if (blurHelper.isDrawerGlass()) {
+            // A sheet brings the glass with it, the wallpaper is only blurred around it.
+            final boolean sheet = launcher.getDeviceProfile().shouldShowAllAppsOnSheet(launcher);
+            return new ScrimColors(sheet ? Color.TRANSPARENT : blurHelper.getDrawerGlassColor(),
+                    /* foregroundColor */ Color.TRANSPARENT);
+        }
         int backgroundColor;
         int scrimColor;
         if (LauncherPrefs.APP_DRAWER_CUSTOM_COLOR_ENABLED.get(launcher)) {

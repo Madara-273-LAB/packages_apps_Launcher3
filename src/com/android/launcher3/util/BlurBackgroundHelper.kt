@@ -16,6 +16,9 @@
 
 package com.android.launcher3.util
 
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.RectF
 import android.graphics.drawable.Drawable
 import android.view.View
 import com.android.launcher3.dagger.ActivityContextSingleton
@@ -40,4 +43,19 @@ constructor() {
 
     /** Called before attaching a sheet so its backdrop does not include the sheet itself. */
     open fun createBottomSheetBlurBackground(background: Drawable, view: View): Drawable? = null
+
+    /** Whether the app list is made of the same glass as the menus. */
+    open fun isDrawerGlass() = false
+
+    open fun getDrawerGlassColor(): Int = Color.TRANSPARENT
+
+    open fun getDrawerBlurRadius(): Float = 0f
+
+    /** Draws the rim of the glass, in the bounds of a sheet with round corners. */
+    open fun drawDrawerRim(canvas: Canvas, bounds: RectF, radius: Float) {}
+
+    /** Calls the listener now and whenever the glass changes. */
+    open fun addGlassListener(listener: Runnable) {}
+
+    open fun removeGlassListener(listener: Runnable) {}
 }

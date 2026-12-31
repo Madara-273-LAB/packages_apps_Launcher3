@@ -73,6 +73,7 @@ internal fun settingsIcon(key: String?): ImageVector =
         "pref_search_bar_blur",
         "pref_widget_blur",
         "pref_app_launch_blur",
+        "pref_app_drawer_glass",
         "pref_recents_actions_blur" -> Icons.Rounded.BlurOn
         "pref_single_page_center" -> Icons.Rounded.CenterFocusWeak
         "pref_freeform_layout" -> Icons.Rounded.Dashboard

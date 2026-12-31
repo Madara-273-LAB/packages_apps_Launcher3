@@ -27,6 +27,7 @@ import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
 import android.animation.Animator;
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Rect;
 import android.os.Handler;
 import android.os.Looper;
@@ -53,6 +54,7 @@ import com.android.launcher3.anim.AnimatorListeners;
 import com.android.launcher3.anim.PendingAnimation;
 import com.android.launcher3.taskbar.allapps.TaskbarAllAppsViewController.TaskbarAllAppsCallbacks;
 import com.android.launcher3.taskbar.overlay.TaskbarOverlayContext;
+import com.android.launcher3.util.BlurBackgroundHelper;
 import com.android.launcher3.util.Themes;
 import com.android.launcher3.views.AbstractSlideInView;
 
@@ -275,8 +277,15 @@ public class TaskbarAllAppsSlideInView extends AbstractSlideInView<TaskbarOverla
 
     @Override
     protected int getScrimColor(Context context) {
+        final BlurBackgroundHelper blurHelper =
+                mActivityContext.getActivityComponent().getBlurBackgroundHelper();
+        final boolean sheet =
+                mActivityContext.getDeviceProfile().shouldShowAllAppsOnSheet(mActivityContext);
+        if (blurHelper.isDrawerGlass()) {
+            return sheet ? Color.TRANSPARENT : blurHelper.getDrawerGlassColor();
+        }
         int scrimColor;
-        if (!mActivityContext.getDeviceProfile().shouldShowAllAppsOnSheet(mActivityContext)) {
+        if (!sheet) {
             // Always use an opaque scrim if there's no sheet.
             scrimColor = context.getResources().getColor(R.color.materialColorSurfaceDim);
         } else if (!Flags.allAppsBlur()) {

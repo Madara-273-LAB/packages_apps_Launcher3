@@ -125,6 +125,7 @@ public class SettingsAppDrawer extends ComposeSettingsActivity {
             if (LauncherPrefs.ALL_APPS_SEARCH_PLACEMENT.getSharedPrefKey().equals(key) ||
                 LauncherPrefs.ALL_APPS_DARK_TEXT.getSharedPrefKey().equals(key) ||
                 LauncherPrefs.APP_DRAWER_STYLE.getSharedPrefKey().equals(key) ||
+                LauncherPrefs.APP_DRAWER_GLASS.getSharedPrefKey().equals(key) ||
                 LauncherPrefs.APP_DRAWER_CUSTOM_COLOR_ENABLED.getSharedPrefKey().equals(key) ||
                 LauncherPrefs.APP_DRAWER_CUSTOM_COLOR_LIGHT.getSharedPrefKey().equals(key) ||
                 LauncherPrefs.APP_DRAWER_CUSTOM_COLOR_DARK.getSharedPrefKey().equals(key) ||

@@ -306,6 +306,8 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
         @JvmField val ALLOW_WALLPAPER_ZOOMING = backedUpItem("pref_allow_wallpaper_zooming", true)
         @JvmField val ALTERNATIVE_WALLPAPER_ZOOMING = backedUpItem("pref_alternative_wallpaper_zooming", true)
         @JvmField val APP_DRAWER_CUSTOM_COLOR_ENABLED = backedUpItem("pref_app_drawer_custom_color_enabled", false)
+        /** Whether the app list is made of the same glass as the menus. */
+        @JvmField val APP_DRAWER_GLASS = backedUpItem("pref_app_drawer_glass", false)
         @JvmField val APP_LAUNCH_BLUR_ENABLED = backedUpItem("pref_app_launch_blur", false)
         @JvmField val ICON_LANDING_IMPACT = backedUpItem("pref_icon_landing_impact", false)
         @JvmField val APP_ANIMATION_SPEED = backedUpItem("pref_app_animation_speed", "normal")

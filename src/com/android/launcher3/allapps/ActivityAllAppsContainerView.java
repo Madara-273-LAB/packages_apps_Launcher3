@@ -40,6 +40,7 @@ import android.graphics.Outline;
 import android.graphics.Paint;
 import android.graphics.Point;
 import android.graphics.Rect;
+import android.graphics.RectF;
 import android.os.Bundle;
 import android.os.Parcelable;
 import android.os.Process;
@@ -90,6 +91,7 @@ import com.android.launcher3.model.data.AppInfo;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.pm.UserCache;
 import com.android.launcher3.recyclerview.AllAppsRecyclerViewPool;
+import com.android.launcher3.util.BlurBackgroundHelper;
 import com.android.launcher3.util.ItemInfoMatcher;
 import com.android.launcher3.util.Preconditions;
 import com.android.launcher3.util.Themes;
@@ -192,6 +194,11 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     private int mBottomSheetBackgroundColorBlurFallback;
     private int mBottomSheetBackgroundColorOverBlur;
     private int mBottomSheetBackgroundColorLegacy;
+    private final BlurBackgroundHelper mBlurHelper;
+    private final Runnable mGlassListener = this::onGlassChanged;
+    private final RectF mGlassBounds = new RectF();
+    private boolean mIsGlass;
+    private int mGlassColor;
     private int mTabsProtectionAlpha;
     @Nullable private AllAppsTransitionController mAllAppsTransitionController;
 
@@ -210,6 +217,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         UserManager userManager = mActivityContext.getSystemService(UserManager.class);
         mPersonalMatcher = ItemInfoMatcher.ofCurrentOrDualUser(userManager, Process.myUserHandle());
         mAllAppsStore = mActivityContext.getActivityComponent().getAppsStore();
+        mBlurHelper = mActivityContext.getActivityComponent().getBlurBackgroundHelper();
 
         mHeaderThreshold = getResources().getDimensionPixelSize(
                 R.dimen.dynamic_grid_cell_border_spacing);
@@ -364,6 +372,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
             mSearchUiDelegate.onInitializeSearchBar();
         }
         mActivityContext.addOnDeviceProfileChangeListener(this);
+        mBlurHelper.addGlassListener(mGlassListener);
         refreshCaddySuggestions();
     }
 
@@ -371,6 +380,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
         mActivityContext.removeOnDeviceProfileChangeListener(this);
+        mBlurHelper.removeGlassListener(mGlassListener);
         for (AdapterHolder holder : mAH) {
             if (holder != null) holder.mAppsList.cancelCaddySuggestions();
         }
@@ -1049,6 +1059,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     }
 
     private int getScrimColor() {
+        if (mIsGlass) return mGlassColor;
         int color;
         if (LauncherPrefs.APP_DRAWER_CUSTOM_COLOR_ENABLED.get(mContext)) {
             color = Utilities.isDarkTheme(mContext)
@@ -1063,6 +1074,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     }
 
     int getBottomSheetBackgroundColor() {
+        if (mIsGlass) return mGlassColor;
         int bgColor;
         if (LauncherPrefs.APP_DRAWER_CUSTOM_COLOR_ENABLED.get(mContext)) {
             bgColor = Utilities.isDarkTheme(mContext)
@@ -1086,7 +1098,14 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         return Flags.allAppsBlur() && mActivityContext.isAllAppsBackgroundBlurEnabled();
     }
 
+    private void onGlassChanged() {
+        mIsGlass = mBlurHelper.isDrawerGlass();
+        mGlassColor = mIsGlass ? mBlurHelper.getDrawerGlassColor() : Color.TRANSPARENT;
+        invalidateHeader();
+    }
+
     public void onThemeChanged() {
+        onGlassChanged();
         updateHeaderScroll(getActiveRecyclerView().computeVerticalScrollOffset());
         invalidateHeader();
         forAllRecyclerViews(RecyclerView::invalidateItemDecorations);
@@ -2009,6 +2028,14 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                     rightWithScale,
                     bottomWithOffset,
                     mHeaderPaint);
+            if (mIsGlass) {
+                final float radius = mBottomSheetCornerRadii[0];
+                // The sheet goes on below the screen, so does the rim
+                mGlassBounds.set(leftWithScale, topWithScale, rightWithScale,
+                        bottomWithOffset + radius);
+                mBlurHelper.drawDrawerRim(canvas, mGlassBounds, radius);
+                return;
+            }
 
             // When the background panel is blurred (or fallback), we don't add header protection.
             // TODO (b/414671116): Apply header protection whenever search bar is focused.

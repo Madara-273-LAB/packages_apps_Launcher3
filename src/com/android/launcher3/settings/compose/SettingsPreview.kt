@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
+import com.android.internal.graphics.drawable.AxBlurCustomization
 import com.android.launcher3.R
 import com.android.launcher3.Utilities
 import com.android.launcher3.customization.IconSurface
@@ -81,6 +82,9 @@ private class PreviewValues(
 ) {
     fun int(key: String, default: Int): Int =
         live[key] ?: runCatching { prefs?.getInt(key, default) }.getOrNull() ?: default
+
+    val drawerGlass: Boolean
+        get() = on("pref_app_drawer_glass", false)
 
     /** Whether the finger is on this number. */
     fun moves(key: String): Boolean = key in live
@@ -146,7 +150,10 @@ internal fun SettingsLivePreview(
     // The blur has a place of its own only while its number moves.
     val blur by
         animateDpAsState(
-            ((live["pref_blur_depth"] ?: 0) / 12f).dp,
+            when {
+                scene == PreviewScene.DRAWER && values.drawerGlass -> 8.dp
+                else -> ((live["pref_blur_depth"] ?: 0) / 12f).dp
+            },
             label = "preview_blur",
         )
     SettingsPhone(rememberSettingsWallpaper(), modifier, blur) {
@@ -463,17 +470,23 @@ private fun plate(alpha: Float = 1f): Color =
     MaterialTheme.colorScheme.surfaceBright.copy(alpha = alpha.coerceIn(0f, 1f))
 
 @Composable
-private fun drawerColor(values: PreviewValues): Color {
+private fun drawerColor(values: PreviewValues, alpha: Float): Color {
     val dark = isSystemInDarkTheme()
-    return if (values.on("pref_app_drawer_custom_color_enabled", false))
-        Color(
-            values.int(
-                if (dark) "pref_app_drawer_custom_color_dark"
-                else "pref_app_drawer_custom_color_light",
-                if (dark) android.graphics.Color.BLACK else android.graphics.Color.WHITE,
+    val context = LocalContext.current
+    if (values.drawerGlass) {
+        return Color(AxBlurCustomization.getInstance(context).state.resolveSurfaceColor(context))
+    }
+    val color =
+        if (values.on("pref_app_drawer_custom_color_enabled", false))
+            Color(
+                values.int(
+                    if (dark) "pref_app_drawer_custom_color_dark"
+                    else "pref_app_drawer_custom_color_light",
+                    if (dark) android.graphics.Color.BLACK else android.graphics.Color.WHITE,
+                )
             )
-        )
-    else MaterialTheme.colorScheme.surfaceContainer
+        else MaterialTheme.colorScheme.surfaceContainer
+    return color.copy(alpha = alpha)
 }
 
 @Composable
@@ -495,9 +508,7 @@ private fun DrawerPreview(values: PreviewValues, desktop: Desktop, apps: List<Pr
         Modifier.fillMaxSize()
             .padding(top = top)
             .clip(RoundedCornerShape(topStart = top * 0.8f, topEnd = top * 0.8f))
-            .background(
-                drawerColor(values).copy(alpha = values.int("pref_app_drawer_opacity", 60) / 100f)
-            )
+            .background(drawerColor(values, values.int("pref_app_drawer_opacity", 60) / 100f))
             .padding(top = if (sheet) 8.dp else 28.dp)
     ) {
         if (sheet) {
@@ -789,7 +800,7 @@ private fun FindPreview(values: PreviewValues, desktop: Desktop, apps: List<Prev
     val found = findSources.filter { values.on(it, true) }.take(8)
     Column(
         Modifier.fillMaxSize()
-            .background(drawerColor(values).copy(alpha = 0.78f))
+            .background(drawerColor(values, 0.78f))
             .padding(start = 10.dp, end = 10.dp, top = 28.dp),
         verticalArrangement = Arrangement.spacedBy(11.dp),
     ) {

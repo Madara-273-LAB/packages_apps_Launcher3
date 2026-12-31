@@ -29,7 +29,8 @@ final class CaddyStyle {
 
     static Drawable background(Context context, boolean sheet) {
         int base = Themes.getAttrColor(context, R.attr.allAppsScrimColor);
-        if (LauncherPrefs.APP_DRAWER_CUSTOM_COLOR_ENABLED.get(context)) {
+        if (LauncherPrefs.APP_DRAWER_CUSTOM_COLOR_ENABLED.get(context)
+                && !LauncherPrefs.APP_DRAWER_GLASS.get(context)) {
             base = Utilities.isDarkTheme(context)
                     ? LauncherPrefs.APP_DRAWER_CUSTOM_COLOR_DARK.get(context)
                     : LauncherPrefs.APP_DRAWER_CUSTOM_COLOR_LIGHT.get(context);

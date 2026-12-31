@@ -58,8 +58,18 @@
         android:key="drawer_background_category"
         android:title="@string/drawer_background_category">
 
+    <SwitchPreferenceCompat
+        android:key="pref_app_drawer_glass"
+        android:title="@string/pref_app_drawer_glass_title"
+        android:summary="@string/pref_app_drawer_glass_summary"
+        android:defaultValue="false"
+        android:disableDependentsState="true"
+        android:persistent="true"
+        launcher:iconSpaceReserved="false" />
+
     <com.android.launcher3.settings.preferences.CustomSeekBarPreference
         android:key="pref_app_drawer_opacity"
+        android:dependency="pref_app_drawer_glass"
         android:title="@string/background_opacity_title"
         android:persistent="true"
         android:max="100"
@@ -69,6 +79,7 @@
 
     <SwitchPreferenceCompat
         android:key="pref_app_drawer_custom_color_enabled"
+        android:dependency="pref_app_drawer_glass"
         android:title="@string/pref_app_drawer_custom_color_title"
         android:summary="@string/pref_app_drawer_custom_color_summary"
         android:defaultValue="false"

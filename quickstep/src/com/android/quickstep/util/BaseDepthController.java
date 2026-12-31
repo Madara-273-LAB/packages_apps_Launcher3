@@ -48,6 +48,7 @@ import com.android.launcher3.LauncherState;
 import com.android.launcher3.R;
 import com.android.launcher3.Utilities;
 import com.android.launcher3.statemanager.StateManager;
+import com.android.launcher3.util.BlurBackgroundHelper;
 import com.android.launcher3.statemanager.StatefulActivity;
 import com.android.launcher3.uioverrides.QuickstepLauncher;
 import com.android.launcher3.util.MultiPropertyFactory;
@@ -451,7 +452,7 @@ public class BaseDepthController {
 
         int previousBlur = mCurrentBlur;
         int newBlur = mCrossWindowBlursEnabled && !hasOpaqueBg && !mPauseBlurs ? (int) (blurAmount
-                * mMaxBlurRadius) : 0;
+                * getMaxBlurRadius()) : 0;
         int delta = Math.abs(newBlur - previousBlur);
         if (skipSimilarBlur && delta < Utilities.dpToPx(1) && newBlur != 0 && previousBlur != 0
                 && blurAmount != 1f) {
@@ -535,6 +536,16 @@ public class BaseDepthController {
             transaction.setEarlyWakeupEnd(mEarlyWakeupInfo);
         }
         mInEarlyWakeUp = start;
+    }
+
+    /** The glass of the app list is as deep as the one of the menus. */
+    private float getMaxBlurRadius() {
+        if (!shouldBlurWorkspaceNow()) {
+            return mMaxBlurRadius;
+        }
+        BlurBackgroundHelper blurHelper =
+                mLauncher.getActivityComponent().getBlurBackgroundHelper();
+        return blurHelper.isDrawerGlass() ? blurHelper.getDrawerBlurRadius() : mMaxBlurRadius;
     }
 
     private boolean shouldBlurWorkspaceNow() {
