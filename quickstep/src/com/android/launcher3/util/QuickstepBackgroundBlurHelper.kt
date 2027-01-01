@@ -121,7 +121,7 @@ constructor(
                         bounds.bottom.toFloat(),
                         0f,
                         cornerRadii,
-                        LARGE_RIM_ALPHA,
+                        largeRimAlpha(blurSettings.rim),
                     )
                 }
             }
@@ -251,7 +251,7 @@ constructor(
             bounds.height(),
             radius,
             null,
-            LARGE_RIM_ALPHA,
+            largeRimAlpha(rim),
         )
         canvas.restore()
     }
@@ -271,8 +271,13 @@ constructor(
     private fun resolveDialogBlurRadius(state: AxBlurCustomization.State): Float =
         state.resolveRadius(context, popupBlurRadius)
 
+    /** A bright line around most of the screen distracts. The soft glass has none, it fades. */
+    private fun largeRimAlpha(rim: AxBlurCustomization.Rim): Int =
+        if (rim.style == AxBlurCustomization.RIM_STYLE_SOFT_GLASS) LARGE_SOFT_RIM_ALPHA
+        else LARGE_RIM_ALPHA
+
     private companion object {
-        /** A bright line around most of the screen distracts, so it is only hinted at there. */
         const val LARGE_RIM_ALPHA = 64
+        const val LARGE_SOFT_RIM_ALPHA = 170
     }
 }
