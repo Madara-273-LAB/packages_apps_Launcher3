@@ -58,75 +58,51 @@ constructor(
 
     override fun isPopupBlurEnabled(): Boolean = isBlurEnabled()
 
+    /** The sheet stays solid and in its own color, only the rim lies on it. */
     override fun createBottomSheetBlurBackground(background: Drawable, view: View): Drawable? {
-        val dragLayer = activityContext.dragLayer
-        val blurSettings = customization.state
-        if (
-            !isDialogBlurEnabled() ||
-                !dragLayer.isHardwareAccelerated ||
-                dragLayer.width == 0 ||
-                dragLayer.height == 0 ||
-                background !is GradientDrawable
-        ) {
+        val settings = customization.state.rim
+        if (!isDialogRimEnabled() || !settings.enabled || background !is GradientDrawable) {
             return null
         }
-        val viewRoot = dragLayer.viewRootImpl ?: return null
         val surface =
             background.constantState?.newDrawable()?.mutate() as? GradientDrawable ?: return null
-        val radii = getBlurCornerRadii(surface, view)
-        val blurRadius = resolveDialogBlurRadius(blurSettings)
-        val blurDrawable =
-            viewRoot.createBackgroundBlurDrawable()?.apply {
-                setVisible(false, false)
-                setBlurRadius(blurRadius.toInt())
-                radii.applyTo(this)
-            } ?: return null
-
-        surface.setColor(blurSettings.resolveSurfaceColor(context))
-
-        return object : LayerDrawable(arrayOf(blurDrawable, surface)) {
-            private val cornerRadii = radii.toArray()
-
+        val radii = getBlurCornerRadii(surface, view).toArray()
+        val soft = settings.style == AxBlurCustomization.RIM_STYLE_SOFT_GLASS
+        val rim = if (soft) settings.withWidthScale(SOLID_RIM_WIDTH_SCALE) else settings
+        val rimAlpha = if (soft) SOLID_RIM_ALPHA else LARGE_RIM_ALPHA
+        return object : LayerDrawable(arrayOf(surface)) {
             override fun onBoundsChange(bounds: Rect) {
                 super.onBoundsChange(bounds)
                 background.bounds = bounds
             }
 
             override fun draw(canvas: Canvas) {
-                if (!isVisible) {
-                    return
-                }
-                // Software snapshots must not disable a blur region still used on screen.
-                if (!canvas.isHardwareAccelerated) {
-                    background.draw(canvas)
-                    return
-                }
-                if (!isDialogBlurEnabled()) {
-                    blurDrawable.setVisible(false, false)
-                    background.draw(canvas)
-                    return
-                }
-                blurDrawable.setVisible(true, false)
-                blurDrawable.bounds = bounds
-                blurDrawable.draw(canvas)
-                surface.draw(canvas)
-                if (blurSettings.rim.enabled) {
-                    rimPainter.draw(
-                        canvas,
-                        blurSettings.rim,
-                        context.resources.displayMetrics.density,
-                        bounds.left.toFloat(),
-                        bounds.top.toFloat(),
-                        bounds.right.toFloat(),
-                        bounds.bottom.toFloat(),
-                        0f,
-                        cornerRadii,
-                        largeRimAlpha(blurSettings.rim),
-                    )
-                }
+                if (!isVisible) return
+                super.draw(canvas)
+                drawRim(canvas, rim, bounds, radii, rimAlpha)
             }
         }
     }
+
+    private fun drawRim(
+        canvas: Canvas,
+        rim: AxBlurCustomization.Rim,
+        bounds: Rect,
+        radii: FloatArray,
+        alpha: Int,
+    ) =
+        rimPainter.draw(
+            canvas,
+            rim,
+            context.resources.displayMetrics.density,
+            bounds.left.toFloat(),
+            bounds.top.toFloat(),
+            bounds.right.toFloat(),
+            bounds.bottom.toFloat(),
+            0f,
+            radii,
+            alpha,
+        )
 
     override fun applyPopupBlurBackground(view: View) {
         if (!isPopupBlurEnabled()) {
@@ -252,7 +228,7 @@ constructor(
             bounds.height(),
             radius,
             null,
-            largeRimAlpha(rim),
+            LARGE_RIM_ALPHA,
         )
         canvas.restore()
     }
@@ -261,24 +237,21 @@ constructor(
 
     override fun removeGlassListener(listener: Runnable) = customization.removeListener(listener)
 
-    private fun isDialogBlurEnabled(): Boolean =
-        isBlurEnabled() &&
-            Settings.System.getInt(
-                context.contentResolver,
-                Settings.System.DIALOG_BLUR_ENABLED,
-                0,
-            ) != 0
+    private fun isDialogRimEnabled(): Boolean =
+        Settings.System.getInt(
+            context.contentResolver,
+            Settings.System.DIALOG_BLUR_ENABLED,
+            1,
+        ) != 0
 
     private fun resolveDialogBlurRadius(state: AxBlurCustomization.State): Float =
         state.resolveRadius(context, popupBlurRadius)
 
-    /** A bright line around most of the screen distracts. The soft glass has none, it fades. */
-    private fun largeRimAlpha(rim: AxBlurCustomization.Rim): Int =
-        if (rim.style == AxBlurCustomization.RIM_STYLE_SOFT_GLASS) LARGE_SOFT_RIM_ALPHA
-        else LARGE_RIM_ALPHA
-
     private companion object {
+        // A bright line around most of the screen distracts
         const val LARGE_RIM_ALPHA = 64
-        const val LARGE_SOFT_RIM_ALPHA = 170
+        // On a solid surface a wide edge looks like a frame
+        const val SOLID_RIM_WIDTH_SCALE = 0.4f
+        const val SOLID_RIM_ALPHA = 150
     }
 }
