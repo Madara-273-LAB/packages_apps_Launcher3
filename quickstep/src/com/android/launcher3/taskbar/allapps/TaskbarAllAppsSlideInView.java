@@ -281,8 +281,8 @@ public class TaskbarAllAppsSlideInView extends AbstractSlideInView<TaskbarOverla
                 mActivityContext.getActivityComponent().getBlurBackgroundHelper();
         final boolean sheet =
                 mActivityContext.getDeviceProfile().shouldShowAllAppsOnSheet(mActivityContext);
-        if (blurHelper.isDrawerGlass()) {
-            return sheet ? Color.TRANSPARENT : blurHelper.getDrawerGlassColor();
+        if (blurHelper.isDrawerGlass() && !sheet) {
+            return blurHelper.getDrawerGlassColor();
         }
         int scrimColor;
         if (!sheet) {

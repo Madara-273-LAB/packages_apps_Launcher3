@@ -217,10 +217,10 @@ public class AllAppsState extends LauncherState {
     public ScrimColors getWorkspaceScrimColor(Launcher launcher) {
         final BlurBackgroundHelper blurHelper =
                 launcher.getActivityComponent().getBlurBackgroundHelper();
-        if (blurHelper.isDrawerGlass()) {
-            // A sheet brings the glass with it, the wallpaper is only blurred around it.
-            final boolean sheet = launcher.getDeviceProfile().shouldShowAllAppsOnSheet(launcher);
-            return new ScrimColors(sheet ? Color.TRANSPARENT : blurHelper.getDrawerGlassColor(),
+        // A sheet lies on the same backdrop with and without the glass
+        if (blurHelper.isDrawerGlass()
+                && !launcher.getDeviceProfile().shouldShowAllAppsOnSheet(launcher)) {
+            return new ScrimColors(blurHelper.getDrawerGlassColor(),
                     /* foregroundColor */ Color.TRANSPARENT);
         }
         int backgroundColor;

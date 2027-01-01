@@ -238,7 +238,8 @@ constructor(
 
     override fun drawDrawerRim(canvas: Canvas, bounds: RectF, radius: Float) {
         val rim = customization.state.rim
-        if (!rim.enabled) return
+        // Around the whole screen even a faint light would be seen as a frame
+        if (!rim.enabled || rim.style == AxBlurCustomization.RIM_STYLE_SOFT_GLASS) return
         canvas.save()
         canvas.translate(bounds.left, bounds.top)
         drawerRimPainter.draw(
