@@ -121,7 +121,7 @@ constructor(
                         bounds.bottom.toFloat(),
                         0f,
                         cornerRadii,
-                        255,
+                        LARGE_RIM_ALPHA,
                     )
                 }
             }
@@ -251,7 +251,7 @@ constructor(
             bounds.height(),
             radius,
             null,
-            255,
+            LARGE_RIM_ALPHA,
         )
         canvas.restore()
     }
@@ -270,4 +270,9 @@ constructor(
 
     private fun resolveDialogBlurRadius(state: AxBlurCustomization.State): Float =
         state.resolveRadius(context, popupBlurRadius)
+
+    private companion object {
+        /** A bright line around most of the screen distracts, so it is only hinted at there. */
+        const val LARGE_RIM_ALPHA = 64
+    }
 }
